@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@plugin "@tailwindcss/forms";
+@plugin "daisyui";
+
+@plugin "daisyui/theme" {
+    name: "pageturner";
+    default: true;
+    prefersdark: false;
+    color-scheme: light;
+
+    --color-base-100: oklch(100% 0 0);
+    --color-base-200: oklch(97% 0 0);
+    --color-base-300: oklch(93% 0 0);
+    --color-base-content: oklch(14% 0 0);
+
+    --color-primary: oklch(57% 0.19 35);
+    --color-primary-content: oklch(100% 0 0);
+
+    --color-secondary: oklch(16% 0.06 265);
+    --color-secondary-content: oklch(100% 0 0);
+
+    --color-accent: oklch(50% 0.19 35);
+    --color-accent-content: oklch(100% 0 0);
+
+    --color-neutral: oklch(32% 0 0);
+    --color-neutral-content: oklch(100% 0 0);
+
+    --color-info: oklch(53% 0.23 265);
+    --color-info-content: oklch(100% 0 0);
+
+    --color-success: oklch(57% 0.16 149);
+    --color-success-content: oklch(100% 0 0);
+
+    --color-warning: oklch(67% 0.17 85);
+    --color-warning-content: oklch(20% 0 0);
+
+    --color-error: oklch(55% 0.22 25);
+    --color-error-content: oklch(100% 0 0);
+
+    --radius-selector: 0rem;
+    --radius-field: 0rem;
+    --radius-box: 0rem;
+
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@theme {
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
