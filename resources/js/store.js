@@ -156,5 +156,8 @@ document.addEventListener('alpine:init', () => {
             this.loading = false;
         }
     });
+
+    // TODO: Implement bookTable store
+    // TODO: Implement bookForm store
 }); 
 

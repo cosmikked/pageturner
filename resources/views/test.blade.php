@@ -1,247 +1,137 @@
-<!DOCTYPE html>
-    <html data-theme="caramellatte">
-    <head>
-        <title>hello</title>
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    <body>
+@extends('layouts.app')
 
-    <div class="navbar bg-base-100 shadow-sm">
-        <div class="navbar-start">
-            <div class="dropdown">
-                <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7" /> </svg>
+@section('content')
+    <section class="relative overflow-hidden">
+        <img src="{{ $heroImage }}" alt="Bookstore shelves" class="absolute inset-0 h-full w-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-secondary/80 to-secondary/55"></div>
+
+        <div class="relative mx-auto max-w-6xl px-4 py-24 sm:py-28">
+            <div class="max-w-2xl">
+                <div class="badge badge-warning badge-lg border-none px-4 py-3 text-secondary font-semibold">
+                    Discover Your Next Great Read
                 </div>
-                <ul
-                    tabindex="-1"
-                    class="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow">
-                    <li><a>Homepage</a></li>
-                    <li><a>Portfolio</a></li>
-                    <li><a>About</a></li>
-                </ul>
+
+                <h1 class="mt-6 text-4xl font-black leading-tight text-base-100 sm:text-6xl">
+                    Where Every Page
+                    <span class="text-warning">Tells a Story</span>
+                </h1>
+
+                <p class="mt-6 max-w-xl text-lg text-base-100/85">
+                    Explore our curated collection of over 50,000 titles. From timeless classics to contemporary
+                    bestsellers.
+                </p>
+
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a href="{{ route('books.index') }}" class="btn btn-primary px-8">
+                        Browse Collection
+                    </a>
+                    <a href="{{ route('categories.index') }}"
+                        class="btn btn-outline border-base-100 text-base-100 hover:bg-base-100 hover:text-secondary px-8">
+                        Browse Categories
+                    </a>
+                </div>
             </div>
         </div>
-        <div class="navbar-center">
-            <a class="btn btn-ghost text-xl">daisyUI</a>
-        </div>
-        <div class="navbar-end">
-            <button class="btn btn-ghost btn-circle">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> </svg>
-            </button>
-            <button class="btn btn-ghost btn-circle">
-                <div class="indicator">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /> </svg>
-                    <span class="badge badge-xs badge-primary indicator-item"></span>
+    </section>
+
+    <section class="bg-base-100 py-16" x-data="{ featuredBooks: @js($featuredBooksPayload) }">
+        <div class="mx-auto max-w-6xl px-4">
+            <div class="mb-8 flex items-end justify-between">
+                <div>
+                    <h2 class="text-4xl font-black text-secondary">Featured Books</h2>
+                    <p class="mt-2 text-base-content/60">Handpicked titles just for you</p>
                 </div>
-            </button>
+                <a href="{{ route('books.index') }}" class="btn btn-ghost text-primary hover:bg-primary/10">View All</a>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <template x-for="book in featuredBooks" :key="book.id">
+                    @include('catalog.partials.book-card')
+                </template>
+            </div>
         </div>
-    </div>
-    <div>
-        <button class="btn btn-active">Default</button>
-        <button class="btn btn-active btn-primary">Primary</button>
-        <button class="btn btn-active btn-secondary">Secondary</button>
-        <button class="btn btn-active btn-accent">Accent</button>
-        <button class="btn btn-active btn-info">Info</button>
-        <button class="btn btn-active btn-success">Success</button>
-        <button class="btn btn-active btn-warning">Warning</button>
-        <button class="btn btn-active btn-error">Error</button>
+    </section>
 
-        <br>
+    <section class="bg-base-200 py-16">
+        <div class="mx-auto max-w-6xl px-4">
+            <div class="mb-10 flex items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-4xl font-black text-secondary">Browse by Category</h2>
+                    <p class="mt-2 text-base-content/60">Find your favorite genre</p>
+                </div>
+                <a href="{{ route('categories.index') }}" class="btn btn-ghost text-primary hover:bg-primary/10">View
+                    All</a>
+            </div>
 
-        <button class="btn btn-outline">Default</button>
-        <button class="btn btn-outline btn-primary">Primary</button>
-        <button class="btn btn-outline btn-secondary">Secondary</button>
-        <button class="btn btn-outline btn-accent">Accent</button>
-        <button class="btn btn-outline btn-info">Info</button>
-        <button class="btn btn-outline btn-success">Success</button>
-        <button class="btn btn-outline btn-warning">Warning</button>
-        <button class="btn btn-outline btn-error">Error</button>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                @forelse($categories as $category)
+                    <x-catalog.category-card :category="$category" />
+                @empty
+                    <div class="col-span-full py-10 text-center text-base-content/60">No categories available yet.</div>
+                @endforelse
+            </div>
+        </div>
+    </section>
 
-        <br>
-        <br>
-
-        <div class="badge badge-primary">Primary</div>
-        <div class="badge badge-secondary">Secondary</div>
-        <div class="badge badge-accent">Accent</div>
-        <div class="badge badge-neutral">Neutral</div>
-        <div class="badge badge-info">Info</div>
-        <div class="badge badge-success">Success</div>
-        <div class="badge badge-warning">Warning</div>
-        <div class="badge badge-error">Error</div>
-
-        <br>
-        <br>
-
-        <div class="badge badge-soft badge-primary">Primary</div>
-        <div class="badge badge-soft badge-secondary">Secondary</div>
-        <div class="badge badge-soft badge-accent">Accent</div>
-        <div class="badge badge-soft badge-info">Info</div>
-        <div class="badge badge-soft badge-success">Success</div>
-        <div class="badge badge-soft badge-warning">Warning</div>
-        <div class="badge badge-soft badge-error">Error</div>
-
-        <br>
-        <br>
-    </div>
-
-    <div class="overflow-x-auto">
-        <table class="table">
-            <!-- head -->
-            <thead>
-            <tr>
-                <th>
-                    <label>
-                        <input type="checkbox" class="checkbox" />
-                    </label>
-                </th>
-                <th>Name</th>
-                <th>Job</th>
-                <th>Favorite Color</th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody>
-            <!-- row 1 -->
-            <tr>
-                <th>
-                    <label>
-                        <input type="checkbox" class="checkbox" />
-                    </label>
-                </th>
-                <td>
-                    <div class="flex items-center gap-3">
-                        <div class="avatar">
-                            <div class="mask mask-squircle h-12 w-12">
-                                <img
-                                    src="https://img.daisyui.com/images/profile/demo/2@94.webp"
-                                    alt="Avatar Tailwind CSS Component" />
-                            </div>
+    <footer class="bg-secondary text-base-100">
+        <div class="mx-auto max-w-6xl px-4 py-14">
+            <div class="grid gap-10 md:grid-cols-4">
+                <div>
+                    <div class="mb-4 flex items-center gap-3">
+                        <div
+                            class="flex h-10 w-10 items-center justify-center bg-gradient-to-br from-primary to-warning text-base-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+                                stroke="currentColor" class="size-5">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 6.253v13m0-13C10.832 5.483 9.246 5 7.5 5S4.168 5.483 3 6.253v13C4.168 18.483 5.754 18 7.5 18s3.332.483 4.5 1.253m0-13C13.168 5.483 14.754 5 16.5 5c1.746 0 3.332.483 4.5 1.253v13C19.832 18.483 18.246 18 16.5 18c-1.746 0-3.332.483-4.5 1.253" />
+                            </svg>
                         </div>
-                        <div>
-                            <div class="font-bold">Hart Hagerty</div>
-                            <div class="text-sm opacity-50">United States</div>
-                        </div>
+                        <h3 class="text-2xl font-bold">PageTurner</h3>
                     </div>
-                </td>
-                <td>
-                    Zemlak, Daniel and Leannon
-                    <br />
-                    <span class="badge badge-ghost badge-sm">Desktop Support Technician</span>
-                </td>
-                <td>Purple</td>
-                <th>
-                    <button class="btn btn-ghost btn-xs">details</button>
-                </th>
-            </tr>
-            <!-- row 2 -->
-            <tr>
-                <th>
-                    <label>
-                        <input type="checkbox" class="checkbox" />
-                    </label>
-                </th>
-                <td>
-                    <div class="flex items-center gap-3">
-                        <div class="avatar">
-                            <div class="mask mask-squircle h-12 w-12">
-                                <img
-                                    src="https://img.daisyui.com/images/profile/demo/3@94.webp"
-                                    alt="Avatar Tailwind CSS Component" />
-                            </div>
-                        </div>
-                        <div>
-                            <div class="font-bold">Brice Swyre</div>
-                            <div class="text-sm opacity-50">China</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    Carroll Group
-                    <br />
-                    <span class="badge badge-ghost badge-sm">Tax Accountant</span>
-                </td>
-                <td>Red</td>
-                <th>
-                    <button class="btn btn-ghost btn-xs">details</button>
-                </th>
-            </tr>
-            <!-- row 3 -->
-            <tr>
-                <th>
-                    <label>
-                        <input type="checkbox" class="checkbox" />
-                    </label>
-                </th>
-                <td>
-                    <div class="flex items-center gap-3">
-                        <div class="avatar">
-                            <div class="mask mask-squircle h-12 w-12">
-                                <img
-                                    src="https://img.daisyui.com/images/profile/demo/4@94.webp"
-                                    alt="Avatar Tailwind CSS Component" />
-                            </div>
-                        </div>
-                        <div>
-                            <div class="font-bold">Marjy Ferencz</div>
-                            <div class="text-sm opacity-50">Russia</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    Rowe-Schoen
-                    <br />
-                    <span class="badge badge-ghost badge-sm">Office Assistant I</span>
-                </td>
-                <td>Crimson</td>
-                <th>
-                    <button class="btn btn-ghost btn-xs">details</button>
-                </th>
-            </tr>
-            <!-- row 4 -->
-            <tr>
-                <th>
-                    <label>
-                        <input type="checkbox" class="checkbox" />
-                    </label>
-                </th>
-                <td>
-                    <div class="flex items-center gap-3">
-                        <div class="avatar">
-                            <div class="mask mask-squircle h-12 w-12">
-                                <img
-                                    src="https://img.daisyui.com/images/profile/demo/5@94.webp"
-                                    alt="Avatar Tailwind CSS Component" />
-                            </div>
-                        </div>
-                        <div>
-                            <div class="font-bold">Yancy Tear</div>
-                            <div class="text-sm opacity-50">Brazil</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    Wyman-Ledner
-                    <br />
-                    <span class="badge badge-ghost badge-sm">Community Outreach Specialist</span>
-                </td>
-                <td>Indigo</td>
-                <th>
-                    <button class="btn btn-ghost btn-xs">details</button>
-                </th>
-            </tr>
-            </tbody>
-            <!-- foot -->
-            <tfoot>
-            <tr>
-                <th></th>
-                <th>Name</th>
-                <th>Job</th>
-                <th>Favorite Color</th>
-                <th></th>
-            </tr>
-            </tfoot>
-        </table>
-    </div>
-    </body>
-</html>
+                    <p class="text-base-100/70">Your destination for discovering extraordinary books. We curate the finest
+                        literary collection for every reader.</p>
+                </div>
 
+                <div>
+                    <h4 class="mb-4 text-lg font-bold">Quick Links</h4>
+                    <ul class="space-y-2 text-base-100/70">
+                        <li><a href="{{ route('home') }}" class="hover:text-warning">Home</a></li>
+                        <li><a href="{{ route('books.index') }}" class="hover:text-warning">Browse Books</a></li>
+                        <li><a href="{{ route('categories.index') }}" class="hover:text-warning">Categories</a></li>
+                        <li><a href="{{ route('orders.index') }}" class="hover:text-warning">My Account</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="mb-4 text-lg font-bold">Categories</h4>
+                    <ul class="space-y-2 text-base-100/70">
+                        @foreach($categories->take(5) as $category)
+                            <li>{{ $category->name }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="mb-4 text-lg font-bold">Contact Us</h4>
+                    <ul class="space-y-3 text-base-100/70">
+                        <li>123 Book Street, Literary Lane</li>
+                        <li>+1 (555) 123-4567</li>
+                        <li>hello@pageturner.com</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-12 border-t border-base-100/10 pt-6 text-sm text-base-100/60">
+                <div class="flex flex-col justify-between gap-3 sm:flex-row">
+                    <p>&copy; {{ date('Y') }} PageTurner. All rights reserved.</p>
+                    <div class="flex gap-6">
+                        <a href="#" class="hover:text-warning">Privacy Policy</a>
+                        <a href="#" class="hover:text-warning">Terms of Service</a>
+                        <a href="#" class="hover:text-warning">Shipping Info</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+@endsection

@@ -53,7 +53,6 @@ class DatabaseSeeder extends Seeder
                     'baranggay'        => fake()->word(),
                     'city'             => fake()->city(),
                     'province'         => fake()->state(),
-                    'country'          => fake()->country(),
                     'postal_code'      => fake()->postcode(),
                     'reference_number' => strtoupper(Str::random(12)),
                     'item_count'       => 0,
@@ -124,6 +123,17 @@ class DatabaseSeeder extends Seeder
         if (!empty($chunk)) {
             DB::table('reviews')->insert($chunk);
         }
+
+        // ── Update denormalized average_rating on books ───────────────────
+        $this->command->info('Updating book average ratings...');
+        DB::statement('
+            UPDATE books
+            SET average_rating = (
+                SELECT COALESCE(AVG(reviews.rating), 0)
+                FROM reviews
+                WHERE reviews.book_id = books.id
+            )
+        ');
 
         $this->command->info('Done! Database seeded successfully.');
     }

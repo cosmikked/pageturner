@@ -29,4 +29,18 @@ class Review extends Model
     {
         return $this->belongsTo(Book::class);
     }
+
+    protected static function booted() {
+        static::created(function (Review $review) {
+            $review->book->update([
+                'average_rating' => $review->book->getAverageRating()
+            ]);
+        });
+
+        static::deleted(function ($review) {
+        $review->book->update([
+            'average_rating' => $review->book->getAverageRating()
+        ]);
+    });
+    }
 }

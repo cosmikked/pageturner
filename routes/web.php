@@ -3,22 +3,64 @@
 use App\Http\Controllers\Admin\BookController as AdminBookController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\BrowseCatalogController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\Customer\DashboardController;
+use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('test');
+Route::get('/', [BrowseCatalogController::class, 'landing'])->name('home');
+
+// Route::get('/dashboard', function () {
+//     return view('dashboard');
+// })->middleware(['auth', 'verified'])->name('home');
+
+// ======== PUBLIC ROUTES ========= // 
+Route::get('/categories', [BrowseCatalogController::class, 'showAllCategories'])->name('categories.index');
+Route::get('/books', [BrowseCatalogController::class, 'showAllBooks'])->name('books.index');
+Route::get('/books/{book}', [BrowseCatalogController::class, 'show'])->name('books.show');
+
+// anyone except admins can access these routes 
+Route::middleware('can:view-cart')->prefix('cart')->name('cart.')->group(function () {
+    Route::get('', [CartController::class, 'index'])->name('index');
+    Route::post('/add', [CartController::class, 'add'])->name('add');
+    Route::patch('/update/{book}', [CartController::class, 'update'])->name('update');
+    Route::delete('/delete/{book}', [CartController::class, 'remove'])->name('remove');
+    Route::delete('/clear', [CartController::class, 'clear'])->name('clear');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
+
+// ======== AUTHENTICATED ROUTES ========= // 
 Route::middleware('auth')->group(function () {
+    Route::get('/user/dashboard', [DashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+Route::middleware(['auth', 'verified'])->prefix('orders')->name('orders.')->group(function () {
+    Route::get('', [OrderController::class, 'index'])->name('index');
+    Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+    Route::post('', [OrderController::class, 'store'])->name('store');
+    Route::patch('/{order}/edit', [OrderController::class, 'edit'])->name('edit');
+    Route::delete('/{order}/delete', [OrderController::class, 'destroy'])->name('delete');
+});
+
+Route::middleware(['auth', 'verified'])->prefix('/book/{book}/reviews')->name('reviews.')->group(function () {
+    Route::get('', [ReviewController::class, 'index'])->name('index')->withoutMiddleware('verified');
+    Route::post('', [ReviewController::class, 'store'])->name('store');
+    Route::delete('/{review}/delete', [ReviewController::class, 'destroy'])->name('delete');
+});
+
+// ======== AUTHENTICATED ROUTES (ADMIN-BLOCKED)========= //
+Route::get('/checkout', [OrderController::class, 'create'])->middleware(['auth'])->name('checkout.index')->can('view-cart');
+Route::post('/checkout', [OrderController::class, 'store'])->middleware(['auth'])->name('checkout.store')->can('view-cart');
+Route::get('/checkout/success/{order}', [OrderController::class, 'success'])->middleware(['auth'])->name('checkout.success')->can('view-cart');
 
 
 // ======== ADMIN ROUTES ========= // 
@@ -27,6 +69,18 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
 
     Route::resource('categories', AdminCategoryController::class)->names('categories');
     Route::resource('books', AdminBookController::class)->names('books');
+
+    Route::prefix('orders')->name('orders.')->group(function () {
+        Route::get('', [AdminOrderController::class, 'index'])->name('index');
+        Route::delete('/{order}/delete', [AdminOrderController::class, 'destroy'])->name('delete');
+        Route::patch('/{order}/edit', [AdminOrderController::class, 'update'])->name('edit');
+        Route::patch('/{order}/update-status', [AdminOrderController::class, 'updateStatus'])->name('update-status');
+    });
+
+    Route::prefix('reviews')->name('reviews.')->group(function () {
+        Route::get('', [AdminReviewController::class, 'index'])->name('index');
+        Route::delete('/{review}', [AdminReviewController::class, 'destroy'])->name('delete');
+    });
 });
 
 require __DIR__.'/auth.php';

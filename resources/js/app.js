@@ -1,5 +1,5 @@
 import './bootstrap';
-import './stores'; 
+import './stores/index'; 
 
 import Alpine from 'alpinejs';
 

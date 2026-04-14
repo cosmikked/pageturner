@@ -25,6 +25,7 @@ class Order extends Model
         'country',
         'postal_code',
         'reference_number',
+        'item_count'
     ];
 
     public function customer() : BelongsTo
@@ -35,5 +36,34 @@ class Order extends Model
     public function orderItems() : HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function getFullAddress(): string
+    {
+        return implode(', ', array_filter([
+            $this->street,
+            $this->baranggay,
+            $this->city,
+            $this->province,
+            $this->country,
+            $this->postal_code,
+        ]));
+    }
+
+    public function getStatusBadgeClass(): string
+    {
+        return match($this->status) {
+            'pending' => 'badge-warning',
+            'processed' => 'badge-info',
+            'shipped' => 'badge-primary',
+            'completed' => 'badge-success',
+            'cancelled' => 'badge-error',
+            default => 'badge-neutral',
+        };
+    }
+
+    public function getStatusLabel(): string
+    {
+        return ucfirst($this->status);
     }
 }

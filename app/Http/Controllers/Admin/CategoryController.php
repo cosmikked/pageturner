@@ -15,12 +15,16 @@ class CategoryController extends Controller
      */
     public function index(Request $request)
     {
-        $categories = Category::withCount('books')->get();
-
         if ($request->expectsJson()) {
+            $validated = $request->validate([
+                'limit'       => 'nullable|integer|min:1|max:100',
+            ]);
+            $limit = $validated['limit'] ?? 25;
+            $categories = Category::withCount('books')->paginate($limit);
             return response()->json($categories, 200);
         }
 
+        $categories = Category::withCount('books')->get();
         return view('admin.categories.index', compact('categories'));
     }
 

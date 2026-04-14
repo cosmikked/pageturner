@@ -2,8 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Book;
+use App\Models\Review;
 use App\Models\User;
+use App\Policies\BookPolicy;
+use App\Policies\ReviewPolicy;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
+
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,9 +26,16 @@ class AppServiceProvider extends ServiceProvider
      * Bootstrap any application services.
      */
     public function boot(): void
-    {
+    {   
+        Gate::policy(Book::class, BookPolicy::class);
+        Gate::policy(Review::class, ReviewPolicy::class);
+
         Gate::define('view-admin-dashboard', function (User $user) {
-            return $user->role === 'admin';
+            return $user->isAdmin();
+        });
+
+        Gate::define('view-cart', function(?User $user) {
+            return !$user || !$user->isAdmin() ? Response::allow() : Response::denyWithStatus(404);
         });
     }
 }

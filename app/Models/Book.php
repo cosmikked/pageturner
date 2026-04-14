@@ -40,4 +40,10 @@ class Book extends Model
     {
         return $this->hasMany(Review::class);
     }
+
+    public function getAverageRating(): float
+    {
+        $average = $this->reviews()->avg('rating');
+        return $average ? round($average, 2) : 0;
+    }
 }

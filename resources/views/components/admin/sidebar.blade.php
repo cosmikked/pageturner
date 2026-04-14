@@ -18,7 +18,7 @@
         <div class="space-y-px px-3">
             <a href="{{ route('admin.dashboard') }}"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
-                      {{ request()->routeIs('admindashboard') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                      {{ request()->routeIs('admin.dashboard') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -35,7 +35,7 @@
         <div class="space-y-px px-3">
             <a href="{{ route('admin.categories.index') }}"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
-                      {{ request()->routeIs('admincategories.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                      {{ request()->routeIs('admin.categories.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -45,7 +45,7 @@
             </a>
             <a href="{{ route('admin.books.index') }}"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
-                      {{ request()->routeIs('adminbooks.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                      {{ request()->routeIs('admin.books.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -60,7 +60,7 @@
             <span class="text-[10px] font-semibold text-white/30 uppercase tracking-widest">Sales</span>
         </div>
         <div class="space-y-px px-3">
-            <a href="#"
+            <a href="{{ route('admin.orders.index') }}"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
                       {{ request()->routeIs('adminorders.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
