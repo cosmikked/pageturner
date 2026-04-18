@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Books\Pages;
 
 use App\Filament\Resources\Books\BookResource;
 use App\Imports\BooksImport;
+use App\Jobs\ImportBooksJob;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -46,30 +48,23 @@ class ManageBooks extends ManageRecords
                     $duplicateAction = $data['duplicate_action'];
 
                     try {
-                        $import = new BooksImport($duplicateAction);
-                        $import->import($filePath);
+                        $fileSize = Storage::disk('local')->size($data['file']);
+                        $rowCount = $this->estimateRowCount($fileSize);
+
+                        if($rowCount > 1000) {
+                            ImportBooksJob::dispatch($filePath, $duplicateAction, Auth::id());
+                            $this->showProgressNotification();
+                        } else {
+                            $import = new BooksImport($duplicateAction);
+                            $import->import($filePath);
                         
-                        if(!empty($import->getFailures())) {
-                            $failureMessages = [];
-                            foreach($import->getFailures() as $failure) {
-                                $failureMessages[] = "\n\nRow {$failure['row']} at column {$failure['attribute']}. {$failure['errors'][0]}";
+                            if(!empty($import->getFailures())) {
+                                $this->showFailureNotification($import->getFailures());
+                                return;
                             }
 
-                             Notification::make()
-                                ->title('Failure')
-                                ->body("Book import unsuccessful.\n\n" . implode("\n\n", $failureMessages))
-                                ->danger()
-                                ->duration(5000)
-                                ->send();
-
-                            return;
-                            // dd($import->getFailures());
+                            $this->showSuccessNotification();
                         }
-                        Notification::make()
-                                ->title('Success')
-                                ->body('Books imported successfully!')
-                                ->success() 
-                                ->send();
                     } catch (Exception $e) {
                         Notification::make()
                             ->title('Failure')
@@ -81,4 +76,44 @@ class ManageBooks extends ManageRecords
                 })
         ];
     }
+
+    private function estimateRowCount(int $fileSize) : int 
+    {
+         // Rough estimate: ~100 bytes per row
+        return intval($fileSize / 100);
+    }
+
+    private function showFailureNotification(array $failures): void
+    {
+        $failureMessages = [];
+        foreach ($failures as $failure) {
+            $failureMessages[] = "Row {$failure['row']} at column {$failure['attribute']}: {$failure['errors'][0]}";
+        }
+
+        Notification::make()
+            ->title('Failure')
+            ->body("Book import unsuccessful.\n\n" . implode("\n", $failureMessages))
+            ->danger()
+            ->duration(5000)
+            ->send();
+    }
+
+    private function showSuccessNotification() : void {
+        Notification::make()
+            ->title('Success')
+            ->body('Books imported successfully!')
+            ->success() 
+            ->send();
+    }
+
+    private function showProgressNotification() : void 
+    {
+        Notification::make()
+            ->title('Import Started')
+            ->body('Your file is being processed. You\'ll be notified when complete.')
+            ->info()
+            ->send();
+    }
+
+
 }

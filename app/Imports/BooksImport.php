@@ -28,6 +28,7 @@ class BooksImport implements
     use Importable, SkipsFailures;
 
     private $duplicateAction;
+    private const CHUNK_SIZE = 1000; 
 
     public function __construct($duplicateAction = 'skip') {
         $this->duplicateAction = $duplicateAction;
@@ -39,7 +40,15 @@ class BooksImport implements
     */
     public function collection(Collection $rows)
     {
-        foreach($rows as $row) {
+        $chunks = $rows->chunk(self::CHUNK_SIZE);
+        foreach($chunks as $chunk) {
+            $this->processChunk($chunk);
+        }
+    }
+
+    private function processChunk(Collection $chunk) : void 
+    {
+        foreach ($chunk as $row) {
             $categoryId = $this->getCategoryId($row['category']);
             
             //skip if category does not exist
@@ -49,7 +58,7 @@ class BooksImport implements
             if($existingBook) {
                 if($this->duplicateAction === 'skip') continue;
                 else {
-                    $existingBook::update([
+                    $existingBook->update([
                         'category_id' => $categoryId,
                         'title' => $row['title'],
                         'price' => $row['price'],
@@ -76,7 +85,7 @@ class BooksImport implements
 
     public function rules(): array {
         return [
-            'isbn' => ['required', 'string', 'unique:books,isbn', new ValidIsbn()],
+            'isbn' => ['required', 'string', new ValidIsbn()],
             'title' => 'required|string|max:255',
             'author' => 'required|string|max:255',
             'price' => 'required|numeric|min:0.01|max:9999.99',

@@ -105,8 +105,11 @@ class BookResource extends Resource
             ->columns([
                 TextColumn::make('title')
                     ->searchable(),
+                TextColumn::make('category.name')
+                    ->label('Category'),
                 TextColumn::make('isbn')
-                    ->label('ISBN'), 
+                    ->label('ISBN')
+                    ->searchable(), 
                 TextColumn::make('author'),
                 TextColumn::make('publication_year')
                     ->label('Publication Year')
