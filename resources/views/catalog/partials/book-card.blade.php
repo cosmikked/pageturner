@@ -5,7 +5,7 @@
     <figure class="overflow-hidden">
         <img :src="book.cover_image_url || '{{ asset('images/book-placeholder.svg') }}'" :alt="book.title"
             x-on:error="$event.target.src='{{ asset('images/book-placeholder.svg') }}'"
-            class="object-cover w-full h-72 group-hover:scale-105 transition-transform duration-200" />
+            class="object-cover w-full h-72 group-hover:scale-105 transition-transform duration-200"/>
     </figure>
 
     <!-- Card Body -->

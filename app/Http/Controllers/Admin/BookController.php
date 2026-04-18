@@ -11,64 +11,62 @@ use Illuminate\Support\Facades\Storage;
 
 class BookController extends Controller
 {   
-    // Only accepts JSON for now
     public function index(Request $request)
-    {    
-        if ($request->expectsJson()) {
-            $validated = $request->validate([
-                'category_id' => 'nullable|integer|exists:categories,id',
-                'stock'       => 'nullable|in:In Stock,Out of Stock,Low Stock',
-                'search'      => 'nullable|string|max:255',
-                'limit'       => 'nullable|integer|min:1|max:100',
-            ]);
+    {
+        $validated = $request->validate([
+            'category_id' => 'nullable|integer|exists:categories,id',
+            'stock'       => 'nullable|in:In Stock,Out of Stock,Low Stock',
+            'search'      => 'nullable|string|max:255',
+            'limit'       => 'nullable|integer|min:1|max:100',
+        ]);
 
-            $limit = $validated['limit'] ?? 25;
+        $limit = $validated['limit'] ?? 25;
 
-            $query = Book::query();
+        $query = Book::query()->with('category');
 
-            //check for url search params
-            // if naay param, append to query 
-            if($validated['category_id'] ?? null) {
-                $query->where('category_id', $validated['category_id']);
-            }
-
-            if($validated['stock'] ?? null) {
-                switch ($validated['stock']) {
-                    case 'In Stock':
-                        $query->where('stock_quantity', '>', 0);
-                        break;
-                    
-                    case 'Out of Stock': 
-                        $query->where('stock_quantity', 0);
-                        break; 
-
-                    case 'Low Stock': 
-                        $query->where('stock_quantity', '<', 10);
-                        break;
-                    }
-                }
-
-            if($validated['search'] ?? null) {
-                $searchTerm = $validated['search']; 
-                $query->where(function($q) use ($searchTerm) {
-                    $q->where('title', 'LIKE', "%{$searchTerm}%")
-                        ->orWhere('author', 'LIKE', "%{$searchTerm}%"); 
-                });
-            }
-
-            $books = $query->with('category')->paginate($limit);
-            
-            return response()->json($books, 200);
+        if (($validated['category_id'] ?? null) !== null && $validated['category_id'] !== '') {
+            $query->where('category_id', $validated['category_id']);
         }
-        
-        $books = Book::with('category')->get();
-        return view('admin.books.index', compact('books'));
+
+        if (($validated['stock'] ?? null) !== null && $validated['stock'] !== '') {
+            switch ($validated['stock']) {
+                case 'In Stock':
+                    $query->where('stock_quantity', '>', 0);
+                    break;
+
+                case 'Out of Stock':
+                    $query->where('stock_quantity', 0);
+                    break;
+
+                case 'Low Stock':
+                    $query->where('stock_quantity', '<', 10);
+                    break;
+            }
+        }
+
+        if (($validated['search'] ?? null) !== null && $validated['search'] !== '') {
+            $searchTerm = $validated['search'];
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('title', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('author', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('isbn', 'LIKE', "%{$searchTerm}%");
+            });
+        }
+
+        $books = $query->orderBy('id', 'desc')->paginate($limit)->withQueryString();
+        $categories = Category::query()->orderBy('name')->get();
+
+        return view('admin.books.index', compact('books', 'categories', 'validated'));
     }
     
 
     public function create()
     {
-        //
+        Gate::authorize('create', Book::class);
+
+        $categories = Category::query()->orderBy('name')->get();
+
+        return view('admin.books.create', compact('categories'));
     }
 
     public function store(Request $request)
@@ -98,17 +96,29 @@ class BookController extends Controller
 
         $book = Book::create($validated);
 
-        return response()->json($book->load('category'), 201);
+        return redirect()
+            ->route('admin.books.index')
+            ->with('success', "Book '{$book->title}' created.");
     }
 
     public function show(string $id)
     {
-        //
+        $book = Book::findOrFail($id);
+
+        Gate::authorize('update', $book);
+
+        return redirect()->route('admin.books.edit', $book);
     }
 
     public function edit(string $id)
     {
-        //
+        $book = Book::with('category')->findOrFail($id);
+
+        Gate::authorize('update', $book);
+
+        $categories = Category::query()->orderBy('name')->get();
+
+        return view('admin.books.edit', compact('book', 'categories'));
     }
 
     public function update(Request $request, string $id)
@@ -139,7 +149,9 @@ class BookController extends Controller
 
         $book->update($validated);
 
-        return response()->json($book->load('category'), 200);
+        return redirect()
+            ->route('admin.books.index')
+            ->with('success', "Book '{$book->title}' updated.");
     }
 
     public function destroy(string $id)
@@ -150,6 +162,8 @@ class BookController extends Controller
 
         $book->delete();
 
-        return response()->json(null, 204);
+        return redirect()
+            ->route('admin.books.index')
+            ->with('success', "Book '{$book->title}' deleted.");
     }
 }

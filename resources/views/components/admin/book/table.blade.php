@@ -1,43 +1,43 @@
-<div x-data x-init="$store.bookTable.init()">
+@props([
+    'books',
+    'categories' => collect(),
+    'filters' => [],
+])
 
+<div>
     {{-- Filters row --}}
-    <div class="flex flex-wrap items-center gap-3 mb-4">
-        {{-- Search input --}}
+    <form method="GET" action="{{ route('admin.books.index') }}" class="flex flex-wrap items-center gap-3 mb-4">
         <div class="relative flex-1 min-w-48">
-            <input type="text" placeholder="Search by title or author..."
-                class="input input-bordered input-sm w-full pl-9 text-sm" x-model="$store.bookTable.filters.search"
-                @input.debounce.300ms="$store.bookTable.applyFilters()" />
+            <input type="text" name="search" value="{{ $filters['search'] ?? request('search') }}"
+                placeholder="Search by title, author, or ISBN..."
+                class="input input-bordered input-sm w-full text-sm" />
         </div>
 
-        {{-- Category select --}}
-        <select 
-            x-model="$store.bookTable.filters.category_id"
-            @change="$store.bookTable.refresh()"
-            class="select select-bordered select-sm text-sm">
+        <select name="category_id" class="select select-bordered select-sm text-sm" onchange="this.form.submit()">
             <option value="">All Categories</option>
-            <template x-for="category in $store.bookTable.categories" :key="category.id">
-                <option :value="category.id" x-text="category.name"></option>
-            </template>
+            @foreach($categories as $category)
+                <option value="{{ $category->id }}" @selected((string)($filters['category_id'] ?? request('category_id')) === (string)$category->id)>
+                    {{ $category->name }}
+                </option>
+            @endforeach
         </select>
 
-        {{-- Stock select --}}
-        <select 
-            x-model="$store.bookTable.filters.stock"
-            @change="$store.bookTable.refresh()"
-            class="select select-bordered select-sm text-sm">
+        <select name="stock" class="select select-bordered select-sm text-sm" onchange="this.form.submit()">
             <option value="">All Stock</option>
-            <option value="In Stock">In Stock</option>
-            <option value="Low Stock">Low Stock</option>
-            <option value="Out of Stock">Out of Stock</option>
+            <option value="In Stock" @selected(($filters['stock'] ?? request('stock')) === 'In Stock')>In Stock</option>
+            <option value="Low Stock" @selected(($filters['stock'] ?? request('stock')) === 'Low Stock')>Low Stock</option>
+            <option value="Out of Stock" @selected(($filters['stock'] ?? request('stock')) === 'Out of Stock')>Out of Stock</option>
         </select>
-    </div>
 
-    {{-- Table --}}
+        <button type="submit" class="btn btn-sm btn-outline">Search</button>
+        <a href="{{ route('admin.books.index') }}" class="btn btn-sm btn-ghost">Reset</a>
+    </form>
+
     <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
         <table class="table">
             <thead>
                 <tr class="text-xs tracking-wider font-bold text-base-content border-b border-base-300 bg-gray-100">
-                    <th class="font-bold">ID</th>
+                    
                     <th class="font-bold">BOOK</th>
                     <th class="font-bold">CATEGORY</th>
                     <th class="font-bold">ISBN</th>
@@ -47,79 +47,74 @@
                 </tr>
             </thead>
             <tbody>
-                <template x-for="book in $store.bookTable.paginatedRows" :key="book.id">
+                @forelse($books as $book)
                     <tr class="border-b border-base-200 hover:bg-base-200/50">
-                        <td x-text="book.id"></td>
+                        
                         <td>
                             <div class="flex items-center gap-3">
-                                <img :src="book.cover_image_url || 'https://via.placeholder.com/50'"
-                                    class="w-10 h-10 object-cover rounded">
+                                <figure class="overflow-hidden w-10 h-10 rounded bg-base-200">
+                                    <img
+                                        src="{{ $book->cover_image_url ?: asset('images/book-placeholder.svg') }}"
+                                        alt="{{ $book->title }}"
+                                        onerror="this.onerror=null;this.src='{{ asset('images/book-placeholder.svg') }}';"
+                                        class="object-cover w-full h-full" />
+                                </figure>
                                 <div>
-                                    <p class="font-medium" x-text="book.title"></p>
-                                    <p class="text-xs text-base-content/50" x-text="book.author"></p>
+                                    <p class="font-medium">{{ $book->title }}</p>
+                                    <p class="text-xs text-base-content/50">{{ $book->author }}</p>
                                 </div>
                             </div>
                         </td>
-                        <td x-text="book.category.name"></td>
-                        <td x-text="book.isbn"></td>
-                        <td x-text="'₱' + parseFloat(book.price).toFixed(2)"></td>
+                        <td>{{ $book->category?->name ?? '—' }}</td>
+                        <td class="font-mono text-sm">{{ $book->isbn }}</td>
+                        <td>₱{{ number_format((float)$book->price, 2) }}</td>
                         <td>
-                            <span class="badge" :class="book.stock_quantity > 0 ? 'badge-success' : 'badge-error'"
-                                x-text="book.stock_quantity"></span>
+                            @php
+                                $stockQty = (int) $book->stock_quantity;
+                                $stockClass = $stockQty <= 0 ? 'badge-error' : ($stockQty < 10 ? 'badge-warning' : 'badge-success');
+                            @endphp
+                            <span class="badge {{ $stockClass }}">{{ $stockQty }}</span>
                         </td>
                         <td>
                             <div class="flex gap-1">
-                                <x-buttons.edit-button @click="$store.bookForm.openEdit(book)" />
-                                <x-buttons.delete-button @click="$store.deleteConfirm.confirm(
-                                        'Are you sure you want to delete <strong>' + book.title + '</strong>? This action cannot be undone.',
-                                        () => $store.bookTable.delete(book.id)
-                                    )" />
+                                <a href="{{ route('admin.books.edit', $book) }}" class="btn btn-xs btn-ghost">Edit</a>
+                                <form action="{{ route('admin.books.destroy', $book) }}" method="POST"
+                                    onsubmit="return confirm(@js('Delete book ' . $book->title . '?'));">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-xs btn-error">Delete</button>
+                                </form>
                             </div>
                         </td>
                     </tr>
-                </template>
+                @empty
+                    <tr>
+                        <td colspan="7" class="text-center py-10 text-base-content/40">No books found.</td>
+                    </tr>
+                @endforelse
             </tbody>
-            <tfoot>
-                <tr class="bg-gray-50 border-t border-base-300">
-                    <td colspan="7">
-                        <div class="flex items-center justify-between py-3 px-4">
-                            <p class="text-sm text-base-content/60">
-                                Showing <span class="font-medium" x-text="$store.bookTable.paginatedRows.length"></span>
-                                of <span class="font-medium" x-text="$store.bookTable.totalRows"></span> books
-                            </p>
-                            <div class="join">
-                                <button @click="$store.bookTable.gotoPage($store.bookTable.currentPage - 1)"
-                                    :disabled="$store.bookTable.currentPage <= 1" class="join-item btn btn-xs">
-                                    ‹
-                                </button>
-
-                                <template
-                                    x-for="page in Array.from({length: Math.min(5, $store.bookTable.lastPage)}, (_, i) => i + 1)"
-                                    :key="page">
-                                    <button @click="$store.bookTable.gotoPage(page)"
-                                        :class="page === $store.bookTable.currentPage ? 'btn-active' : ''"
-                                        class="join-item btn btn-xs" x-text="page">
-                                    </button>
-                                </template>
-
-                                <template x-if="$store.bookTable.lastPage > 5">
-                                    <span class="join-item btn btn-xs btn-disabled">...</span>
-                                    <button @click="$store.bookTable.gotoPage($store.bookTable.lastPage)"
-                                        :class="$store.bookTable.lastPage === $store.bookTable.currentPage ? 'btn-active' : ''"
-                                        class="join-item btn btn-xs" x-text="$store.bookTable.lastPage">
-                                    </button>
-                                </template>
-
-                                <button @click="$store.bookTable.gotoPage($store.bookTable.currentPage + 1)"
-                                    :disabled="$store.bookTable.currentPage >= $store.bookTable.lastPage"
-                                    class="join-item btn btn-xs">
-                                    ›
-                                </button>
+            @if(method_exists($books, 'total'))
+                <tfoot>
+                    <tr class="bg-gray-50 border-t border-base-300">
+                        <td colspan="7">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between py-3 px-4">
+                                <p class="text-sm text-base-content/60">
+                                    @if($books->total() > 0)
+                                        Showing <span class="font-medium">{{ $books->firstItem() }}</span> to
+                                        <span class="font-medium">{{ $books->lastItem() }}</span> of
+                                        <span class="font-medium">{{ $books->total() }}</span> books
+                                    @else
+                                        Showing 0 books
+                                    @endif
+                                </p>
+                                <div>
+                                    {{ $books->links() }}
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                </tr>
-            </tfoot>
+                        </td>
+                    </tr>
+                </tfoot>
+            @endif
         </table>
     </div>
 

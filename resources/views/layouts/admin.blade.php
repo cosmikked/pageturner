@@ -75,6 +75,16 @@
 
                 {{-- Page content --}}
                 <main class="flex-1 p-6">
+                    @if (session('success'))
+                        <div class="alert alert-success mb-4">
+                            <span>{{ session('success') }}</span>
+                        </div>
+                    @endif
+                    @if (session('error'))
+                        <div class="alert alert-error mb-4">
+                            <span>{{ session('error') }}</span>
+                        </div>
+                    @endif
                     @yield('content')
                 </main>
             </div>

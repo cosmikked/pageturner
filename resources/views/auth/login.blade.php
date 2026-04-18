@@ -27,11 +27,6 @@
         @if ($errors->any())
             <div class="mb-4">
                 <div class="alert alert-error">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M10 14l-2-2m0 0l-2-2m2 2l2-2m-2 2l-2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
                     <div>
                         @foreach ($errors->all() as $error)
                             <div>{{ $error }}</div>
@@ -52,11 +47,11 @@
                 <input id="email" type="email" name="email" :value="old('email')" required autofocus
                     autocomplete="username" class="input input-bordered w-full @error('email') input-error @enderror"
                     placeholder="{{ __('Enter your email address') }}" />
-                @error('email')
+                {{-- @error('email')
                     <label class="label">
                         <span class="label-text-alt text-error">{{ $message }}</span>
                     </label>
-                @enderror
+                @enderror --}}
             </div>
 
             <!-- Password -->
@@ -67,11 +62,11 @@
                 <input id="password" type="password" name="password" required autocomplete="current-password"
                     class="input input-bordered w-full @error('password') input-error @enderror"
                     placeholder="{{ __('Enter your password') }}" />
-                @error('password')
+                {{-- @error('password')
                     <label class="label">
                         <span class="label-text-alt text-error">{{ $message }}</span>
                     </label>
-                @enderror
+                @enderror --}}
             </div>
 
             <div class="flex items-center gap-4 pt-2">

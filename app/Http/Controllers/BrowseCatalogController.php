@@ -44,7 +44,7 @@ class BrowseCatalogController extends Controller
 
         $heroImage = 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=2000&q=80';
 
-        return view('test', compact('featuredBooksPayload', 'categories', 'heroImage'));
+        return view('welcome', compact('featuredBooksPayload', 'categories', 'heroImage'));
     }
 
     public function showAllCategories()
@@ -78,10 +78,6 @@ class BrowseCatalogController extends Controller
             ->paginate($limit);
 
         $categories = Category::all();
-
-        if ($request->expectsJson()) {
-            return response()->json(compact('books', 'categories'), 200);
-        }
 
         return view('catalog.books.index', compact('books', 'categories'));
     }

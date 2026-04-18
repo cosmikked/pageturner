@@ -126,10 +126,6 @@ class OrderController extends Controller
         ]); 
 
         $order->update($validated);
-
-        if($request->expectsJson()) {
-            return response()->json($order, 200);
-        }
         return redirect()->back()->with('success', 'Order cancelled by customer. This action cannot be undone.');
     }
 }

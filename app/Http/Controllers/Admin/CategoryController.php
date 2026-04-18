@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 class CategoryController extends Controller
@@ -15,17 +14,23 @@ class CategoryController extends Controller
      */
     public function index(Request $request)
     {
-        if ($request->expectsJson()) {
-            $validated = $request->validate([
-                'limit'       => 'nullable|integer|min:1|max:100',
-            ]);
-            $limit = $validated['limit'] ?? 25;
-            $categories = Category::withCount('books')->paginate($limit);
-            return response()->json($categories, 200);
-        }
+        $validated = $request->validate([
+            'limit' => 'nullable|integer|min:1|max:100',
+        ]);
 
-        $categories = Category::withCount('books')->get();
+        $limit = $validated['limit'] ?? 25;
+        $categories = Category::query()->withCount('books')->orderBy('id', 'desc')->paginate($limit)->withQueryString();
         return view('admin.categories.index', compact('categories'));
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        Gate::authorize('create', Category::class);
+
+        return view('admin.categories.create');
     }
 
     /**
@@ -42,7 +47,9 @@ class CategoryController extends Controller
 
         $category = Category::create($validated);
 
-        return response()->json($category, 201);
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', "Category '{$category->name}' created.");
     }
 
     /**
@@ -50,7 +57,11 @@ class CategoryController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $category = Category::findOrFail($id);
+
+        Gate::authorize('update', $category);
+
+        return redirect()->route('admin.categories.edit', $category);
     }
 
     /**
@@ -58,7 +69,11 @@ class CategoryController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $category = Category::findOrFail($id);
+
+        Gate::authorize('update', $category);
+
+        return view('admin.categories.edit', compact('category'));
     }
 
     /**
@@ -77,7 +92,9 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
-        return response()->json($category, 200);
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', "Category '{$category->name}' updated.");
     }
 
     /**
@@ -91,6 +108,8 @@ class CategoryController extends Controller
 
         $category->delete();
 
-        return response()->json(null, 204);
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', "Category '{$category->name}' deleted.");
     }
 }
