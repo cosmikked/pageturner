@@ -84,11 +84,17 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
     });
 });
 
-Route::get('/admin/books/export/{format}', [BookExportController::class, 'export'])
-    ->middleware('auth')
+Route::get('/books/export/{format}', [BookExportController::class, 'export'])
+    // ->middleware('auth')
     ->name('books.export');
 
+Route::get('/books/export/{fileName}/download', [BookExportController::class, 'download'])
+    // ->middleware(['auth'])
+    ->name('books.export.download');
+
 require __DIR__.'/auth.php';
+
+
 
 // admin only routes 
 // categories - index, create, store, show, edit, update, destroy

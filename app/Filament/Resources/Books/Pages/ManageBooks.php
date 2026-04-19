@@ -127,7 +127,7 @@ class ManageBooks extends ManageRecords
                         ->label('Published To'),
                 ])
                 ->action(function (array $data) {
-                    $format = $data['format'];
+                    // $format = $data['format'];
                     // dd($data);
                     redirect()->route('books.export', array_filter($data));
                 })
