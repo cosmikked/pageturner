@@ -14,10 +14,10 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class BookExportController extends Controller
 {
-    public function export()
+    public function export(array $data)
     {
-        $filters = request()->query();
-        $format = $filters['format'] ?? 'xlsx';
+        $format = $data['format'];
+        $filters = array_filter($data);
 
         try {
             $count = $this->getFilteredBooksCount($filters);
@@ -33,7 +33,7 @@ class BookExportController extends Controller
                     ->send();
 
                 // return back();
-                return back();
+                return;
             } 
 
             $fileName = 'books.' . $format;
@@ -46,8 +46,7 @@ class BookExportController extends Controller
                 ->body("Export unsuccessful: {$e->getMessage()}")
                 ->danger()
                 ->send();
-
-            return back();
+            // return back();
         }
     }
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Books\Pages;
 
 use App\Exports\BooksExport;
 use App\Filament\Resources\Books\BookResource;
+use App\Http\Controllers\BookExportController;
 use App\Imports\BooksImport;
 use App\Jobs\ImportBooksJob;
 use App\Models\Category;
@@ -129,7 +130,8 @@ class ManageBooks extends ManageRecords
                 ->action(function (array $data) {
                     // $format = $data['format'];
                     // dd($data);
-                    redirect()->route('books.export', array_filter($data));
+                    // redirect()->route('books.export', array_filter($data));
+                    app(BookExportController::class)->export($data);
                 })
         ];
     }
