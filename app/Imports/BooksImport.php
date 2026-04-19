@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Concerns\SkipsFailures;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\ToModel;
+use Maatwebsite\Excel\Concerns\WithBatchInserts;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Validators\Failure;
@@ -22,7 +23,8 @@ class BooksImport implements
     ToCollection, 
     WithHeadingRow, 
     WithValidation, 
-    SkipsOnFailure
+    SkipsOnFailure,
+    WithBatchInserts
 {
 
     use Importable, SkipsFailures;
@@ -94,6 +96,11 @@ class BooksImport implements
             'description' => 'required|string',
             'publication_year' => 'required|integer|min:1000|max:9999'
         ]; 
+    }
+
+    public function batchSize(): int
+    {
+        return 1000;
     }
 
     public function onFailure(Failure ...$failures) {

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\BookExportController;
 use App\Http\Controllers\BrowseCatalogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Customer\DashboardController;
@@ -82,6 +83,10 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
         Route::delete('/{review}', [AdminReviewController::class, 'destroy'])->name('delete');
     });
 });
+
+Route::get('/admin/books/export/{format}', [BookExportController::class, 'export'])
+    ->middleware('auth')
+    ->name('books.export');
 
 require __DIR__.'/auth.php';
 

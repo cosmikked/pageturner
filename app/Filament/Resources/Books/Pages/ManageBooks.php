@@ -2,14 +2,18 @@
 
 namespace App\Filament\Resources\Books\Pages;
 
+use App\Exports\BooksExport;
 use App\Filament\Resources\Books\BookResource;
 use App\Imports\BooksImport;
 use App\Jobs\ImportBooksJob;
+use App\Models\Category;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +28,8 @@ class ManageBooks extends ManageRecords
     {
         return [
             CreateAction::make(),
+
+            // IMPORT ACTION 
             Action::make('import_books')
                 ->label('Import Books')
                 ->icon('heroicon-o-arrow-up-tray')
@@ -73,6 +79,57 @@ class ManageBooks extends ManageRecords
                             ->duration(5000)
                             ->send();
                     }
+                }), 
+            
+            // EXPORT ACTION
+            Action::make('export_books')
+                ->label('Export Books')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->form([
+                    Select::make('format')
+                        ->label('Export Format')
+                        ->options([
+                            'xlsx' => 'Excel (XLSX)',
+                            'csv' => 'CSV',
+                        ])
+                        ->default('xlsx')
+                        ->required(),  
+
+                    // FILTERS
+                    Select::make('categories')
+                        ->label('Categories')
+                        ->options(Category::all()->pluck('name', 'id'))
+                        ->multiple()
+                        ->preload(),
+                    
+                    Select::make('stock_status')
+                        ->label('Stock Status')
+                        ->options([
+                            'in_stock' => 'In Stock',
+                            'low_stock' => 'Low Stock',
+                            'out_of_stock' => 'Out of Stock',
+                        ]),
+                    
+                    TextInput::make('price_min')
+                        ->label('Min Price')
+                        ->numeric()
+                        ->minValue(0),
+                    
+                    TextInput::make('price_max')
+                        ->label('Max Price')
+                        ->numeric()
+                        ->minValue(0),
+
+                    DatePicker::make('date_from')
+                        ->label('Published From'),
+        
+                    DatePicker::make('date_to')
+                        ->label('Published To'),
+                ])
+                ->action(function (array $data) {
+                    $format = $data['format'];
+                    // dd($data);
+                    redirect()->route('books.export', array_filter($data));
                 })
         ];
     }
