@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\BookController as AdminBookController;
+use App\Http\Controllers\Admin\BookExportController as AdminBookExportController;
+use App\Http\Controllers\Admin\BookImportController as AdminBookImportController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
-use App\Http\Controllers\BookExportController;
 use App\Http\Controllers\BrowseCatalogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Customer\DashboardController;
@@ -38,6 +39,12 @@ Route::middleware('can:view-cart')->prefix('cart')->name('cart.')->group(functio
 
 // ======== AUTHENTICATED ROUTES ========= // 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', function () {
+        $user = auth()->user();
+
+        return redirect()->route($user && $user->isAdmin() ? 'admin.dashboard' : 'customer.dashboard');
+    })->name('dashboard');
+
     Route::get('/user/dashboard', [DashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -70,6 +77,11 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
 
     Route::resource('categories', AdminCategoryController::class)->names('categories');
     Route::resource('books', AdminBookController::class)->names('books');
+    Route::post('books/import', [AdminBookImportController::class, 'store'])->name('books.import.store');
+    Route::get('books/import/template/{format}', [AdminBookImportController::class, 'template'])->name('books.import.template');
+    Route::get('books/import/{importLog}/failure-report', [AdminBookImportController::class, 'failureReport'])->name('books.import.failure-report');
+    Route::post('books/export', [AdminBookExportController::class, 'store'])->name('books.export.store');
+    Route::get('books/export/{exportLog}/download', [AdminBookExportController::class, 'download'])->name('books.export.download');
 
     Route::prefix('orders')->name('orders.')->group(function () {
         Route::get('', [AdminOrderController::class, 'index'])->name('index');
@@ -83,14 +95,6 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
         Route::delete('/{review}', [AdminReviewController::class, 'destroy'])->name('delete');
     });
 });
-
-Route::get('/books/export/{format}', [BookExportController::class, 'export'])
-    // ->middleware('auth')
-    ->name('books.export');
-
-Route::get('/books/export/{fileName}/download', [BookExportController::class, 'download'])
-    // ->middleware(['auth'])
-    ->name('books.export.download');
 
 require __DIR__.'/auth.php';
 

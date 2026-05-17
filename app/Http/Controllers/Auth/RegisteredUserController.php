@@ -45,11 +45,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        // return redirect(route('dashboard', absolute: false));
-        // if(Auth::user()->isAdmin()) {
-        //     return redirect(route('admin.dashboard', absolute: false));
-        // }
-
-        return redirect(route('customer.dashboard', absolute: false));
+        return redirect(route('dashboard', absolute: false));
     }
 }

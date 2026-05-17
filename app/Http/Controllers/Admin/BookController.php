@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\ExportLog;
+use App\Models\ImportLog;
+use App\Services\BookExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -56,7 +59,18 @@ class BookController extends Controller
         $books = $query->orderBy('id', 'desc')->paginate($limit)->withQueryString();
         $categories = Category::query()->orderBy('name')->get();
 
-        return view('admin.books.index', compact('books', 'categories', 'validated'));
+        $recentImportLogs = ImportLog::latest()->limit(5)->get();
+        $recentExportLogs = ExportLog::latest()->limit(5)->get();
+        $exportableColumns = BookExportService::AVAILABLE_COLUMNS;
+
+        return view('admin.books.index', compact(
+            'books',
+            'categories',
+            'validated',
+            'recentImportLogs',
+            'recentExportLogs',
+            'exportableColumns'
+        ));
     }
     
 

@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use OwenIt\Auditing\Contracts\Auditable;
+use OwenIt\Auditing\Auditable as AuditableTrait;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements Auditable, MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use AuditableTrait, HasFactory, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -35,6 +37,13 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
     ];
 
+    protected $auditExclude = [
+        'password',
+        'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -56,6 +65,31 @@ class User extends Authenticatable implements MustVerifyEmail
     public function reviews()
     {
         return $this->hasMany(Review::class, 'customer_id');
+    }
+
+    public function importLogs()
+    {
+        return $this->hasMany(ImportLog::class);
+    }
+
+    public function exportLogs()
+    {
+        return $this->hasMany(ExportLog::class);
+    }
+
+    public function initiatedScheduledTasks()
+    {
+        return $this->hasMany(ScheduledTask::class, 'initiated_by');
+    }
+
+    public function initiatedBackups()
+    {
+        return $this->hasMany(BackupMonitoring::class, 'initiated_by');
+    }
+
+    public function apiRateLimits()
+    {
+        return $this->hasMany(ApiRateLimit::class);
     }
 
     public function isAdmin()

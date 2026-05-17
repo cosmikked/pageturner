@@ -4,90 +4,94 @@ namespace App\Imports;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\ImportLog;
 use App\Rules\ValidIsbn;
-use Exception;
+use App\Services\BookImportService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Importable;
 use Maatwebsite\Excel\Concerns\SkipsFailures;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithBatchInserts;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Validators\Failure;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Events\BeforeSheet;
 
 class BooksImport implements 
     ToCollection, 
     WithHeadingRow, 
     WithValidation, 
     SkipsOnFailure,
-    WithBatchInserts
+    WithBatchInserts,
+    WithChunkReading
 {
 
     use Importable, SkipsFailures;
 
-    private $duplicateAction;
-    private const CHUNK_SIZE = 1000; 
+    private const CHUNK_SIZE = 1000;
 
-    public function __construct($duplicateAction = 'skip') {
-        $this->duplicateAction = $duplicateAction;
+    public function __construct(
+        private readonly int $importLogId,
+        private readonly string $duplicateAction = 'skip'
+    ) {
     }
-    /**
-    * @param array $row
-    *
-    * @return \Illuminate\Database\Eloquent\Model|null
-    */
+
     public function collection(Collection $rows)
     {
-        $chunks = $rows->chunk(self::CHUNK_SIZE);
-        foreach($chunks as $chunk) {
-            $this->processChunk($chunk);
-        }
+        $this->processChunk($rows);
     }
 
     private function processChunk(Collection $chunk) : void 
     {
+        $importLog = ImportLog::findOrFail($this->importLogId);
+        $successfulCount = 0;
+
         foreach ($chunk as $row) {
             $categoryId = $this->getCategoryId($row['category']);
-            
-            //skip if category does not exist
-            if($categoryId == 0) continue;
 
-            $existingBook = Book::where('isbn', $row['isbn'])->first();
-            if($existingBook) {
-                if($this->duplicateAction === 'skip') continue;
-                else {
+            if ($categoryId === 0) {
+                continue;
+            }
+
+            $isbn = (string) $row['isbn'];
+            $existingBook = Book::where('isbn', $isbn)->first();
+
+            if ($existingBook) {
+                if ($this->duplicateAction === 'update') {
                     $existingBook->update([
                         'category_id' => $categoryId,
                         'title' => $row['title'],
+                        'isbn' => $isbn,
                         'price' => $row['price'],
                         'stock_quantity' => $row['stock_quantity'],
                         'description' => $row['description'],
                         'author' => $row['author'],
                         'publication_year' => $row['publication_year']
                     ]);
+                    $successfulCount++;
                 }
             } else {
                 Book::create([
                     'category_id' => $categoryId,
                     'title' => $row['title'],
-                    'isbn' => $row['isbn'],
+                    'isbn' => $isbn,
                     'price' => $row['price'],
                     'stock_quantity' => $row['stock_quantity'],
                     'description' => $row['description'],
                     'author' => $row['author'],
                     'publication_year' => $row['publication_year']
                 ]);
+                $successfulCount++;
             }
         }
+
+        app(BookImportService::class)->incrementProgress($importLog, $chunk->count(), $successfulCount);
     }
 
     public function rules(): array {
         return [
-            'isbn' => ['required', 'string', new ValidIsbn()],
+            'isbn' => ['required', new ValidIsbn()],
             'title' => 'required|string|max:255',
             'author' => 'required|string|max:255',
             'price' => 'required|numeric|min:0.01|max:9999.99',
@@ -103,23 +107,34 @@ class BooksImport implements
         return 1000;
     }
 
-    public function onFailure(Failure ...$failures) {
+    public function chunkSize(): int
+    {
+        return self::CHUNK_SIZE;
+    }
+
+    public function onFailure(Failure ...$failures)
+    {
+        $serializedFailures = [];
+
         foreach ($failures as $failure) {
-            $this->failures[] = [
+            $serializedFailures[] = [
                 'row' => $failure->row(),
                 'attribute' => $failure->attribute(),
                 'errors' => $failure->errors(),
+                'values' => $failure->values(),
             ];
         }
+
+        app(BookImportService::class)->appendFailures(
+            ImportLog::findOrFail($this->importLogId),
+            $serializedFailures
+        );
     }
 
-    // returns 0 if category is not found 
-    private function getCategoryId(string $category) {
+    private function getCategoryId(string $category): int
+    {
         $category = Category::where('name', ucwords($category))->first();
-        return $category?->id ?? 0;
-    }
 
-    public function getFailures() {
-        return $this->failures;
+        return $category?->id ?? 0;
     }
 }
