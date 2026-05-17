@@ -8,6 +8,12 @@
             <p class="text-base-content/60">{{ __('Manage your account settings, security, and preferences.') }}</p>
         </div>
 
+        @if ($mustChangePassword ?? false)
+            <div class="alert alert-warning mb-6">
+                <span>{{ __('You must change your imported password before continuing to the rest of the app.') }}</span>
+            </div>
+        @endif
+
         {{-- Profile Sections Grid --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {{-- Update Profile Information --}}

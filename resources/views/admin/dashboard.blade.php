@@ -14,13 +14,21 @@
             <p class="text-sm text-base-content/50 mt-0.5">{{ now()->format('l, F j, Y') }}</p>
         </div>
         <div class="flex gap-2 flex-shrink-0">
-            <a href="#" class="btn btn-outline btn-sm gap-1.5">
+            <a href="{{ route('admin.orders.index') }}" class="btn btn-outline btn-sm gap-1.5">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
                 View Orders
+            </a>
+            <a href="{{ route('admin.data-management.index') }}" class="btn btn-outline btn-sm gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17v-2m3 2v-4m3 4V7m4 10V5a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2z" />
+                </svg>
+                Data Management
             </a>
             <a href="{{ route('admin.books.create') }}" class="btn btn-primary btn-sm gap-1.5">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
@@ -71,7 +79,7 @@
     {{-- ── Quick navigation ─────────────────────────────────────────── --}}
     <div class="mb-6">
         <p class="text-xs font-semibold text-base-content/40 uppercase tracking-widest mb-3">Quick Navigation</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
 
             <x-admin.quick-nav-card title="Book Management" subtitle="247 books listed"
                 href="{{ route('admin.books.index') }}" icon-bg="bg-orange-100">
@@ -105,6 +113,15 @@
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+            </x-admin.quick-nav-card>
+
+            <x-admin.quick-nav-card title="Data Management" subtitle="Backups, audits, imports, and health"
+                href="{{ route('admin.data-management.index') }}" icon-bg="bg-slate-100">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-600" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17v-2m3 2v-4m3 4V7m4 10V5a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2z" />
                 </svg>
             </x-admin.quick-nav-card>
 

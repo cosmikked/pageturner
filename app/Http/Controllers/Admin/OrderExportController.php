@@ -6,13 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderExportRequest;
 use App\Jobs\ExportOrdersJob;
 use App\Models\ExportLog;
+use App\Services\AdminTaskNotificationService;
 use App\Services\OrderExportService;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class OrderExportController extends Controller
 {
-    public function store(OrderExportRequest $request, OrderExportService $orderExportService): RedirectResponse|BinaryFileResponse
+    public function store(
+        OrderExportRequest $request,
+        OrderExportService $orderExportService,
+        AdminTaskNotificationService $notificationService
+    ): RedirectResponse|BinaryFileResponse
     {
         $validated = $request->validated();
         $filters = $orderExportService->normalizeAdminOrderFilters($validated);
@@ -30,6 +35,7 @@ class OrderExportController extends Controller
 
         if ($recordCount > OrderExportService::LARGE_EXPORT_THRESHOLD) {
             ExportOrdersJob::dispatch($exportLog->id);
+            $notificationService->notifyExportQueued($exportLog);
 
             return redirect()
                 ->route('admin.orders.index')

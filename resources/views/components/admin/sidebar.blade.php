@@ -87,14 +87,25 @@
             <span class="text-[10px] font-semibold text-white/30 uppercase tracking-widest">System</span>
         </div>
         <div class="space-y-px px-3">
-            <a href="#"
-                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors text-white/60 hover:text-white hover:bg-white/10">
+            <a href="{{ route('admin.users.index') }}"
+                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
+                      {{ request()->routeIs('admin.users.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
                 User Management
+            </a>
+            <a href="{{ route('admin.data-management.index') }}"
+                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
+                      {{ request()->routeIs('admin.data-management.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17v-2m3 2v-4m3 4V7m4 10V5a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2z" />
+                </svg>
+                Data Management
             </a>
             <a href="#"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors text-white/60 hover:text-white hover:bg-white/10">

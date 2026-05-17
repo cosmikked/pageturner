@@ -7,8 +7,12 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\OrderExportController as AdminOrderExportController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\UserExportController as AdminUserExportController;
+use App\Http\Controllers\Admin\UserImportController as AdminUserImportController;
 use App\Http\Controllers\BrowseCatalogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Customer\DashboardController;
@@ -18,19 +22,19 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [BrowseCatalogController::class, 'landing'])->name('home');
+Route::get('/', [BrowseCatalogController::class, 'landing'])->middleware('password_changed')->name('home');
 
 // Route::get('/dashboard', function () {
 //     return view('dashboard');
 // })->middleware(['auth', 'verified'])->name('home');
 
 // ======== PUBLIC ROUTES ========= // 
-Route::get('/categories', [BrowseCatalogController::class, 'showAllCategories'])->name('categories.index');
-Route::get('/books', [BrowseCatalogController::class, 'showAllBooks'])->name('books.index');
-Route::get('/books/{book}', [BrowseCatalogController::class, 'show'])->name('books.show');
+Route::get('/categories', [BrowseCatalogController::class, 'showAllCategories'])->middleware('password_changed')->name('categories.index');
+Route::get('/books', [BrowseCatalogController::class, 'showAllBooks'])->middleware('password_changed')->name('books.index');
+Route::get('/books/{book}', [BrowseCatalogController::class, 'show'])->middleware('password_changed')->name('books.show');
 
 // anyone except admins can access these routes 
-Route::middleware('can:view-cart')->prefix('cart')->name('cart.')->group(function () {
+Route::middleware(['can:view-cart', 'password_changed'])->prefix('cart')->name('cart.')->group(function () {
     Route::get('', [CartController::class, 'index'])->name('index');
     Route::post('/add', [CartController::class, 'add'])->name('add');
     Route::patch('/update/{book}', [CartController::class, 'update'])->name('update');
@@ -48,13 +52,16 @@ Route::middleware('auth')->group(function () {
         return redirect()->route($user && $user->isAdmin() ? 'admin.dashboard' : 'customer.dashboard');
     })->name('dashboard');
 
-    Route::get('/user/dashboard', [DashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::middleware(['auth', 'verified'])->prefix('orders')->name('orders.')->group(function () {
+Route::middleware(['auth', 'password_changed'])->group(function () {
+    Route::get('/user/dashboard', [DashboardController::class, 'index'])->name('customer.dashboard');
+});
+
+Route::middleware(['auth', 'verified', 'password_changed'])->prefix('orders')->name('orders.')->group(function () {
     Route::get('', [OrderController::class, 'index'])->name('index');
     Route::get('/{order}', [OrderController::class, 'show'])->name('show');
     Route::get('/{order}/invoice', [CustomerOrderExportController::class, 'invoice'])->name('invoice');
@@ -65,21 +72,28 @@ Route::middleware(['auth', 'verified'])->prefix('orders')->name('orders.')->grou
     Route::delete('/{order}/delete', [OrderController::class, 'destroy'])->name('delete');
 });
 
-Route::middleware(['auth', 'verified'])->prefix('/book/{book}/reviews')->name('reviews.')->group(function () {
+Route::middleware(['auth', 'verified', 'password_changed'])->prefix('/book/{book}/reviews')->name('reviews.')->group(function () {
     Route::get('', [ReviewController::class, 'index'])->name('index')->withoutMiddleware('verified');
     Route::post('', [ReviewController::class, 'store'])->name('store');
     Route::delete('/{review}/delete', [ReviewController::class, 'destroy'])->name('delete');
 });
 
 // ======== AUTHENTICATED ROUTES (ADMIN-BLOCKED)========= //
-Route::get('/checkout', [OrderController::class, 'create'])->middleware(['auth'])->name('checkout.index')->can('view-cart');
-Route::post('/checkout', [OrderController::class, 'store'])->middleware(['auth'])->name('checkout.store')->can('view-cart');
-Route::get('/checkout/success/{order}', [OrderController::class, 'success'])->middleware(['auth'])->name('checkout.success')->can('view-cart');
+Route::get('/checkout', [OrderController::class, 'create'])->middleware(['auth', 'password_changed'])->name('checkout.index')->can('view-cart');
+Route::post('/checkout', [OrderController::class, 'store'])->middleware(['auth', 'password_changed'])->name('checkout.store')->can('view-cart');
+Route::get('/checkout/success/{order}', [OrderController::class, 'success'])->middleware(['auth', 'password_changed'])->name('checkout.success')->can('view-cart');
 
 
 // ======== ADMIN ROUTES ========= // 
-Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'is_admin', 'password_changed'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/data-management', [AdminDashboardController::class, 'dataManagement'])->name('data-management.index');
+    Route::post('/backups/run', [AdminDashboardController::class, 'runBackup'])->name('backups.run');
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('', [AdminNotificationController::class, 'index'])->name('index');
+        Route::post('/read-all', [AdminNotificationController::class, 'markAllRead'])->name('read-all');
+        Route::post('/{notificationId}/read', [AdminNotificationController::class, 'markRead'])->name('read');
+    });
 
     Route::resource('categories', AdminCategoryController::class)->names('categories');
     Route::resource('books', AdminBookController::class)->names('books');
@@ -102,6 +116,15 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
         Route::get('', [AdminReportsController::class, 'index'])->name('index');
         Route::post('/revenue-summary', [AdminReportsController::class, 'exportRevenueSummary'])->name('revenue-summary.export');
         Route::get('/exports/{exportLog}/download', [AdminReportsController::class, 'download'])->name('download');
+    });
+
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('', [AdminUserController::class, 'index'])->name('index');
+        Route::post('/import', [AdminUserImportController::class, 'store'])->name('import.store');
+        Route::get('/import/template/{format}', [AdminUserImportController::class, 'template'])->name('import.template');
+        Route::get('/import/{importLog}/failure-report', [AdminUserImportController::class, 'failureReport'])->name('import.failure-report');
+        Route::post('/export', [AdminUserExportController::class, 'store'])->name('export.store');
+        Route::get('/export/{exportLog}/download', [AdminUserExportController::class, 'download'])->name('export.download');
     });
 
     Route::prefix('reviews')->name('reviews.')->group(function () {

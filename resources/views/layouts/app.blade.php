@@ -27,6 +27,23 @@
 
             <!-- Page Content -->
             <main>
+                <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+                    @if (session('success'))
+                        <div class="alert alert-success mb-4">
+                            <span>{{ session('success') }}</span>
+                        </div>
+                    @endif
+                    @if (session('error'))
+                        <div class="alert alert-error mb-4">
+                            <span>{{ session('error') }}</span>
+                        </div>
+                    @endif
+                    @if (session('warning'))
+                        <div class="alert alert-warning mb-4">
+                            <span>{{ session('warning') }}</span>
+                        </div>
+                    @endif
+                </div>
                 @yield('content')
             </main>
         </div>

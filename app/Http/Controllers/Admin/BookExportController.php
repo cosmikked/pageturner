@@ -6,13 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BookExportRequest;
 use App\Jobs\ExportBooksJob;
 use App\Models\ExportLog;
+use App\Services\AdminTaskNotificationService;
 use App\Services\BookExportService;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookExportController extends Controller
 {
-    public function store(BookExportRequest $request, BookExportService $bookExportService): RedirectResponse|BinaryFileResponse
+    public function store(
+        BookExportRequest $request,
+        BookExportService $bookExportService,
+        AdminTaskNotificationService $notificationService
+    ): RedirectResponse|BinaryFileResponse
     {
         $validated = $request->validated();
         $filters = $bookExportService->normalizeFilters($validated);
@@ -29,6 +34,7 @@ class BookExportController extends Controller
 
         if ($recordCount > BookExportService::LARGE_EXPORT_THRESHOLD) {
             ExportBooksJob::dispatch($exportLog->id);
+            $notificationService->notifyExportQueued($exportLog);
 
             return redirect()
                 ->route('admin.books.index')

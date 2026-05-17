@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FinancialReportExportRequest;
 use App\Jobs\ExportOrdersJob;
 use App\Models\ExportLog;
+use App\Services\AdminTaskNotificationService;
 use App\Services\OrderExportService;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -28,7 +29,8 @@ class ReportsController extends Controller
 
     public function exportRevenueSummary(
         FinancialReportExportRequest $request,
-        OrderExportService $orderExportService
+        OrderExportService $orderExportService,
+        AdminTaskNotificationService $notificationService
     ): RedirectResponse|BinaryFileResponse {
         $validated = $request->validated();
         $filters = $orderExportService->normalizeFinancialFilters($validated);
@@ -46,6 +48,7 @@ class ReportsController extends Controller
 
         if ($recordCount > OrderExportService::LARGE_EXPORT_THRESHOLD) {
             ExportOrdersJob::dispatch($exportLog->id);
+            $notificationService->notifyExportQueued($exportLog);
 
             return redirect()
                 ->route('admin.reports.index')

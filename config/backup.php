@@ -1,5 +1,17 @@
 <?php
 
+$backupIncludePaths = array_values(array_filter([
+    file_exists(base_path('.env')) ? base_path('.env') : null,
+    is_dir(base_path('config')) ? base_path('config') : null,
+    file_exists(base_path('bootstrap/app.php')) ? base_path('bootstrap/app.php') : null,
+    is_dir(storage_path('app/public/book_covers')) ? storage_path('app/public/book_covers') : null,
+]));
+
+$backupDisks = array_values(array_filter([
+    'local',
+    env('AWS_ACCESS_KEY_ID') && env('AWS_SECRET_ACCESS_KEY') && env('AWS_BUCKET') ? 's3' : null,
+]));
+
 return [
 
     'backup' => [
@@ -15,7 +27,7 @@ return [
                  * The list of directories and files that will be included in the backup.
                  */
                 'include' => [
-                    base_path(),
+                    ...$backupIncludePaths
                 ],
 
                 /*
@@ -24,8 +36,7 @@ return [
                  * Directories used by the backup process will automatically be excluded.
                  */
                 'exclude' => [
-                    base_path('vendor'),
-                    base_path('node_modules'),
+                    storage_path('app/private'),
                 ],
 
                 /*
@@ -151,7 +162,7 @@ return [
              * The disk names on which the backups will be stored.
              */
             'disks' => [
-                'local',
+                ...$backupDisks,
             ],
         ],
 
@@ -211,7 +222,7 @@ return [
         'notifiable' => \Spatie\Backup\Notifications\Notifiable::class,
 
         'mail' => [
-            'to' => 's.endino.michaelarjkate@cmu.edu.ph',
+            'to' => env('BACKUP_NOTIFICATION_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
 
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
@@ -255,7 +266,7 @@ return [
     'monitor_backups' => [
         [
             'name' => env('APP_NAME', 'laravel-backup'),
-            'disks' => ['local'],
+            'disks' => $backupDisks,
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,
@@ -297,7 +308,7 @@ return [
              * of that day will be kept. Older backups within the same day will be removed.
              * If you create backups only once a day, no backups will be removed yet.
              */
-            'keep_daily_backups_for_days' => 16,
+            'keep_daily_backups_for_days' => 7,
 
             /*
              * After the "keep_daily_backups_for_days" period is over, the most recent backup
@@ -316,7 +327,7 @@ return [
              * After the "keep_monthly_backups_for_months" period is over, the most recent backup
              * of that year will be kept. Older backups within the same year will be removed.
              */
-            'keep_yearly_backups_for_years' => 2,
+            'keep_yearly_backups_for_years' => 0,
 
             /*
              * After cleaning up the backups remove the oldest backup until

@@ -18,6 +18,7 @@ class ProfileController extends Controller
     {
         return view('profile.edit', [
             'user' => $request->user(),
+            'mustChangePassword' => (bool) $request->user()?->must_change_password,
         ]);
     }
 

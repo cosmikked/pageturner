@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BookImportRequest;
 use App\Jobs\ImportBooksJob;
 use App\Models\ImportLog;
+use App\Services\AdminTaskNotificationService;
 use App\Services\BookExportService;
 use App\Services\BookImportService;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +14,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookImportController extends Controller
 {
-    public function store(BookImportRequest $request, BookImportService $bookImportService): RedirectResponse
+    public function store(
+        BookImportRequest $request,
+        BookImportService $bookImportService,
+        AdminTaskNotificationService $notificationService
+    ): RedirectResponse
     {
         $importLog = $bookImportService->createLog(
             $request->user()->id,
@@ -22,6 +27,7 @@ class BookImportController extends Controller
         );
 
         ImportBooksJob::dispatch($importLog->id);
+        $notificationService->notifyImportQueued($importLog);
 
         return redirect()
             ->route('admin.books.index')

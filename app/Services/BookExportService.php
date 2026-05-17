@@ -16,6 +16,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookExportService
 {
+    public function __construct(
+        private readonly AdminTaskNotificationService $notificationService
+    ) {
+    }
+
     public const LARGE_EXPORT_THRESHOLD = 1000;
 
     public const AVAILABLE_COLUMNS = [
@@ -144,7 +149,10 @@ class BookExportService
             'finished_at' => now(),
         ]);
 
-        return $exportLog->fresh();
+        $exportLog = $exportLog->fresh();
+        $this->notificationService->notifyExportCompleted($exportLog);
+
+        return $exportLog;
     }
 
     public function downloadResponse(ExportLog $exportLog): BinaryFileResponse
@@ -197,6 +205,8 @@ class BookExportService
             'finished_at' => now(),
             'metadata' => $metadata,
         ]);
+
+        $this->notificationService->notifyExportFailed($exportLog->fresh(), $message);
     }
 
     public static function importTemplateColumns(): array

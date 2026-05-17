@@ -25,6 +25,7 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
         'email',
         'password',
         'role',
+        'must_change_password',
     ];
 
     /**
@@ -54,6 +55,7 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 

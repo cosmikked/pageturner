@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\OperationalLogStatus;
 use App\Mail\DailySalesReportMail;
-use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Services\AdminTaskNotificationService;
 use App\Services\OrderExportService;
+use App\Services\ScheduledTaskLogger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -17,18 +17,20 @@ class SendDailySalesReportCommand extends Command
 
     protected $description = 'Generate and email the previous day sales report to administrators.';
 
-    public function handle(OrderExportService $orderExportService): int
+    public function handle(
+        OrderExportService $orderExportService,
+        ScheduledTaskLogger $scheduledTaskLogger,
+        AdminTaskNotificationService $notificationService,
+    ): int
     {
         $startedAt = now();
-        $task = ScheduledTask::create([
-            'task_key' => 'daily_sales_report',
-            'command_name' => $this->signature,
-            'status' => OperationalLogStatus::Processing,
-            'started_at' => $startedAt,
-            'run_context' => [
+        $task = $scheduledTaskLogger->startTask(
+            taskKey: 'daily_sales_report',
+            commandName: $this->signature,
+            runContext: [
                 'generated_for' => $startedAt->copy()->subDay()->toDateString(),
             ],
-        ]);
+        );
 
         try {
             $day = $startedAt->copy()->subDay()->toDateString();
@@ -48,6 +50,7 @@ class SendDailySalesReportCommand extends Command
                 $orderExportService->countFinancialSummaryRecords($filters),
                 ['scheduled' => true]
             );
+            $notificationService->notifyScheduledReportQueued($exportLog);
             $exportLog = $orderExportService->storeExport($exportLog);
 
             $summaryRows = $orderExportService->buildFinancialSummaryRows($filters);
@@ -63,27 +66,29 @@ class SendDailySalesReportCommand extends Command
                 Mail::to($admin)->send(new DailySalesReportMail($summary, $exportLog));
             }
 
-            $task->update([
-                'status' => OperationalLogStatus::Completed,
-                'exit_code' => self::SUCCESS,
-                'duration_ms' => $startedAt->diffInMilliseconds(now()),
-                'message' => "Daily sales report sent to {$admins->count()} administrator(s).",
-                'status_payload' => [
+            $scheduledTaskLogger->markSuccess(
+                $task,
+                "Daily sales report sent to {$admins->count()} administrator(s).",
+                [
                     'export_log_id' => $exportLog->id,
                     'recipient_count' => $admins->count(),
                 ],
-                'finished_at' => now(),
-            ]);
+                self::SUCCESS
+            );
+
+            $notificationService->notifyScheduledReportCompleted($exportLog, $admins->count());
 
             return self::SUCCESS;
         } catch (Throwable $throwable) {
-            $task->update([
-                'status' => OperationalLogStatus::Failed,
-                'exit_code' => self::FAILURE,
-                'duration_ms' => $startedAt->diffInMilliseconds(now()),
-                'error_summary' => $throwable->getMessage(),
-                'finished_at' => now(),
-            ]);
+            $scheduledTaskLogger->markFailure(
+                $task,
+                $throwable,
+                'Daily sales report failed.',
+                [],
+                self::FAILURE
+            );
+
+            $notificationService->notifyScheduledReportFailed($exportLog ?? null, $task->fresh(), $throwable);
 
             report($throwable);
 

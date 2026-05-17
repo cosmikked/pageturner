@@ -17,6 +17,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class OrderExportService
 {
+    public function __construct(
+        private readonly AdminTaskNotificationService $notificationService
+    ) {
+    }
+
     public const LARGE_EXPORT_THRESHOLD = 1000;
 
     public const SHIPPING_FEE = 150.00;
@@ -208,7 +213,13 @@ class OrderExportService
             'finished_at' => now(),
         ]);
 
-        return $exportLog->fresh();
+        $exportLog = $exportLog->fresh();
+
+        if ($this->shouldNotifyAdminsForExport($exportLog)) {
+            $this->notificationService->notifyExportCompleted($exportLog);
+        }
+
+        return $exportLog;
     }
 
     public function storeInvoice(Order $order, User $user): ExportLog
@@ -274,6 +285,12 @@ class OrderExportService
             'finished_at' => now(),
             'metadata' => $metadata,
         ]);
+
+        $exportLog = $exportLog->fresh();
+
+        if ($this->shouldNotifyAdminsForExport($exportLog)) {
+            $this->notificationService->notifyExportFailed($exportLog, $message);
+        }
     }
 
     public function columnLabels(array $columns, array $availableColumns): array
@@ -403,5 +420,13 @@ class OrderExportService
     private function formatMoney(float $value): string
     {
         return number_format($value, 2, '.', '');
+    }
+
+    private function shouldNotifyAdminsForExport(ExportLog $exportLog): bool
+    {
+        return in_array($exportLog->export_type, [
+            self::ADMIN_ORDER_EXPORT,
+            self::FINANCIAL_REVENUE_SUMMARY,
+        ], true);
     }
 }

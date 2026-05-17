@@ -14,6 +14,11 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class BookImportService
 {
+    public function __construct(
+        private readonly AdminTaskNotificationService $notificationService
+    ) {
+    }
+
     public function createLog(int $userId, UploadedFile $file, string $duplicateStrategy): ImportLog
     {
         $storedPath = 'imports/books/'.Str::uuid().'.'.$file->getClientOriginalExtension();
@@ -69,7 +74,10 @@ class BookImportService
             'finished_at' => now(),
         ]);
 
-        return $importLog->fresh();
+        $importLog = $importLog->fresh();
+        $this->notificationService->notifyImportCompleted($importLog);
+
+        return $importLog;
     }
 
     public function appendFailures(ImportLog $importLog, array $failures): void
@@ -100,6 +108,8 @@ class BookImportService
             'finished_at' => now(),
             'metadata' => $metadata,
         ]);
+
+        $this->notificationService->notifyImportFailed($importLog->fresh(), $message);
     }
 
     private function detectTotalRows(ImportLog $importLog): int
