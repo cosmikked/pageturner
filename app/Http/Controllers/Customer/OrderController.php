@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExportLog;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\OrderExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,33 @@ class OrderController extends Controller
      */
     public function index()
     {
-        $orders = Order::where('customer_id', Auth::user()->id)->latest()->get();
-        return view('customer.orders.index', compact('orders'));
+        $validated = request()->validate([
+            'status' => 'nullable|in:pending,processing,shipped,completed,cancelled',
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        $orders = Order::query()
+            ->where('customer_id', Auth::user()->id)
+            ->when($validated['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($validated['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+            ->when($validated['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->latest()
+            ->get();
+
+        $recentOrderHistoryExports = ExportLog::query()
+            ->where('user_id', Auth::id())
+            ->where('export_type', OrderExportService::CUSTOMER_ORDER_HISTORY_EXPORT)
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return view('customer.orders.index', [
+            'orders' => $orders,
+            'validated' => $validated,
+            'recentOrderHistoryExports' => $recentOrderHistoryExports,
+            'historyExportColumns' => OrderExportService::CUSTOMER_HISTORY_COLUMNS,
+        ]);
     }
 
     /**
@@ -109,7 +136,7 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
-        // dd($order);
+        $this->authorize('view', $order);
         $order->load('orderItems');
         
         return view('customer.orders.show', compact('order'));

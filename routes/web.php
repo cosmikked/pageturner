@@ -6,11 +6,14 @@ use App\Http\Controllers\Admin\BookImportController as AdminBookImportController
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\OrderExportController as AdminOrderExportController;
+use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\BrowseCatalogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Customer\DashboardController;
 use App\Http\Controllers\Customer\OrderController;
+use App\Http\Controllers\Customer\OrderExportController as CustomerOrderExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +57,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->prefix('orders')->name('orders.')->group(function () {
     Route::get('', [OrderController::class, 'index'])->name('index');
     Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+    Route::get('/{order}/invoice', [CustomerOrderExportController::class, 'invoice'])->name('invoice');
+    Route::post('/export-history', [CustomerOrderExportController::class, 'history'])->name('history.export');
+    Route::get('/exports/{exportLog}/download', [CustomerOrderExportController::class, 'download'])->name('history.download');
     Route::post('', [OrderController::class, 'store'])->name('store');
     Route::patch('/{order}/edit', [OrderController::class, 'edit'])->name('edit');
     Route::delete('/{order}/delete', [OrderController::class, 'destroy'])->name('delete');
@@ -85,9 +91,17 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
 
     Route::prefix('orders')->name('orders.')->group(function () {
         Route::get('', [AdminOrderController::class, 'index'])->name('index');
+        Route::post('/export', [AdminOrderExportController::class, 'store'])->name('export.store');
+        Route::get('/exports/{exportLog}/download', [AdminOrderExportController::class, 'download'])->name('export.download');
         Route::delete('/{order}/delete', [AdminOrderController::class, 'destroy'])->name('delete');
         Route::patch('/{order}/edit', [AdminOrderController::class, 'update'])->name('edit');
         Route::patch('/{order}/update-status', [AdminOrderController::class, 'updateStatus'])->name('update-status');
+    });
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('', [AdminReportsController::class, 'index'])->name('index');
+        Route::post('/revenue-summary', [AdminReportsController::class, 'exportRevenueSummary'])->name('revenue-summary.export');
+        Route::get('/exports/{exportLog}/download', [AdminReportsController::class, 'download'])->name('download');
     });
 
     Route::prefix('reviews')->name('reviews.')->group(function () {

@@ -16,12 +16,11 @@ class OrderFactory extends Factory
         return [
             'customer_id' => User::inRandomOrder()->first()?->id ?? User::factory(),
             'total_amount' => $this->faker->randomFloat(2, 10, 1000),
-            'status' => $this->faker->randomElement(['pending', 'processing', 'shipped', 'delivered', 'completed', 'cancelled']),
+            'status' => $this->faker->randomElement(['pending', 'processing', 'shipped', 'completed', 'cancelled']),
             'street' => $this->faker->streetAddress(),
             'baranggay' => $this->faker->word(),
             'city' => $this->faker->city(),
             'province' => $this->faker->state(),
-            'country' => $this->faker->country(),
             'postal_code' => $this->faker->postcode(),
             'reference_number' => strtoupper(Str::random(12)),
             'item_count'       => 0,

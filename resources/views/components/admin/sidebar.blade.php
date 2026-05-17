@@ -62,15 +62,23 @@
         <div class="space-y-px px-3">
             <a href="{{ route('admin.orders.index') }}"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
-                      {{ request()->routeIs('adminorders.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                      {{ request()->routeIs('admin.orders.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
                 <span class="flex-1">Order Management</span>
-                <span
-                    class="inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-primary text-primary-content text-[10px] font-bold">3</span>
+            </a>
+            <a href="{{ route('admin.reports.index') }}"
+                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
+                      {{ request()->routeIs('admin.reports.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                Reports
             </a>
         </div>
 

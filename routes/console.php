@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('backup:run --only-db')->dailyAt('02:00');
 Schedule::command('backup:run --only-files')->weekly()->sundays()->at('03:00');
+Schedule::command('reports:send-daily-sales')->dailyAt('06:00')->withoutOverlapping();

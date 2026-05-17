@@ -1,119 +1,259 @@
 @extends('layouts.admin')
 
+@section('page-title', 'Order Management')
 @section('content')
-    <!-- ══ ORDER MANAGEMENT ═════════════════════ -->
-    <div class="w-full">
-        <!-- Page Header -->
-        <div class="mb-8">
-            <h2 class="text-3xl font-bold text-base-content">Order Management</h2>
-            <p class="text-base-content/60 mt-1">Track and manage customer orders</p>
-        </div>
+    @php
+        $exportHasErrors = $errors->has('format')
+            || $errors->has('status')
+            || $errors->has('customer_id')
+            || $errors->has('date_from')
+            || $errors->has('date_to')
+            || $errors->has('columns')
+            || $errors->has('columns.*');
+    @endphp
 
-        <!-- Stat Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-            <x-admin.order-status-card status="Pending" description="Awaiting processing" :count="3" accentBg="bg-warning"
-                countColor="text-warning">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            </x-admin.order-status-card>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 
-            <x-admin.order-status-card status="Processed" description="Ready to ship" :count="5" accentBg="bg-info"
-                countColor="text-info">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-            </x-admin.order-status-card>
+    <div x-data="{ showExportPanel: @js($exportHasErrors) }" class="relative">
+        <div class="mb-8 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+                <h2 class="text-3xl font-bold text-base-content">Order Management</h2>
+                <p class="mt-1 text-base-content/60">Track, update, and export customer orders.</p>
+            </div>
 
-            <x-admin.order-status-card status="Shipped" description="In transit" :count="7" accentBg="bg-primary"
-                countColor="text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-                </svg>
-            </x-admin.order-status-card>
-
-            <x-admin.order-status-card status="Completed" description="Delivered" :count="112" accentBg="bg-success"
-                countColor="text-success">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7" />
-                </svg>
-            </x-admin.order-status-card>
-
-            <x-admin.order-status-card status="Cancelled" description="Refunded" :count="8" accentBg="bg-error"
-                countColor="text-error">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </x-admin.order-status-card>
-        </div>
-
-        <!-- Toolbar -->
-        <div class="card bg-base-100 border border-base-300 mb-6">
-            <div class="card-body p-4">
-                <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-                    <!-- Search Box -->
-                    <div class="join flex-1">
-                        <input type="text" placeholder="Search by order ID or customer…"
-                            class="input input-bordered input-sm join-item w-full" />
-                        <button class="btn btn-sm btn-ghost join-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Status Filter -->
-                    <select class="select select-bordered select-sm w-full lg:w-auto" id="order-status-filter">
-                        <option value="">All Statuses</option>
-                        <option value="pending">Pending</option>
-                        <option value="processed">Processed</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                    </select>
-
-                    <!-- Date Range Filters -->
-                    <input type="date" class="input input-bordered input-sm w-full lg:w-auto" />
-                    <input type="date" class="input input-bordered input-sm w-full lg:w-auto" />
-                </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline gap-2" @click="showExportPanel = true">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M7 14l5-5 5 5M12 9v12" />
+                    </svg>
+                    Export Orders
+                </button>
+                <a href="{{ route('admin.reports.index') }}" class="btn btn-primary btn-outline">Financial Reports</a>
             </div>
         </div>
 
-        <!-- Orders Table -->
-        <div class="card bg-base-100 border border-base-300 overflow-x-auto">
+        <div class="card mb-6 border border-base-300 bg-base-100">
+            <div class="card-body p-4">
+                <form method="GET" action="{{ route('admin.orders.index') }}" class="grid gap-4 lg:grid-cols-4">
+                    <div>
+                        <label class="label" for="status">
+                            <span class="label-text font-medium">Status</span>
+                        </label>
+                        <select id="status" name="status" class="select select-bordered w-full">
+                            <option value="">All statuses</option>
+                            @foreach (['pending' => 'Pending', 'processing' => 'Processing', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($validated['status'] ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="label" for="customer_id">
+                            <span class="label-text font-medium">Customer</span>
+                        </label>
+                        <select id="customer_id" name="customer_id" class="select select-bordered w-full">
+                            <option value="">All customers</option>
+                            @foreach ($customers as $customer)
+                                <option value="{{ $customer->id }}" @selected((string) ($validated['customer_id'] ?? '') === (string) $customer->id)>
+                                    {{ $customer->name }} ({{ $customer->email }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="label" for="date_from">
+                            <span class="label-text font-medium">From</span>
+                        </label>
+                        <input id="date_from" type="date" name="date_from" value="{{ $validated['date_from'] ?? '' }}" class="input input-bordered w-full" />
+                    </div>
+
+                    <div>
+                        <label class="label" for="date_to">
+                            <span class="label-text font-medium">To</span>
+                        </label>
+                        <input id="date_to" type="date" name="date_to" value="{{ $validated['date_to'] ?? '' }}" class="input input-bordered w-full" />
+                    </div>
+
+                    <div class="lg:col-span-4 flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+                        <a href="{{ route('admin.orders.index') }}" class="btn btn-ghost btn-sm">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div
+            x-cloak
+            x-show="showExportPanel"
+            x-transition.opacity
+            class="fixed inset-0 z-40 bg-black/40"
+            @click="showExportPanel = false"
+        ></div>
+
+        <aside
+            x-cloak
+            x-show="showExportPanel"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="translate-x-full"
+            x-transition:enter-end="translate-x-0"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="translate-x-full"
+            class="fixed inset-y-0 right-0 z-50 w-full max-w-2xl overflow-y-auto border-l border-base-300 bg-base-100 shadow-2xl"
+        >
+            <div class="sticky top-0 flex items-center justify-between border-b border-base-300 bg-base-100 px-6 py-4">
+                <div>
+                    <h3 class="text-lg font-semibold">Export Orders</h3>
+                    <p class="text-sm text-base-content/60">Generate filtered order exports in CSV, XLSX, or PDF.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm btn-square" @click="showExportPanel = false">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-6 p-6">
+                <form method="POST" action="{{ route('admin.orders.export.store') }}" class="grid gap-4">
+                    @csrf
+                    <div>
+                        <label class="label" for="format">
+                            <span class="label-text font-medium">Format</span>
+                        </label>
+                        <select id="format" name="format" class="select select-bordered w-full">
+                            @foreach (['csv' => 'CSV', 'xlsx' => 'XLSX', 'pdf' => 'PDF'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('format', 'csv') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label class="label" for="export_status">
+                                <span class="label-text font-medium">Status</span>
+                            </label>
+                            <select id="export_status" name="status" class="select select-bordered w-full">
+                                <option value="">Any</option>
+                                @foreach (['pending' => 'Pending', 'processing' => 'Processing', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('status') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label" for="export_customer_id">
+                                <span class="label-text font-medium">Customer</span>
+                            </label>
+                            <select id="export_customer_id" name="customer_id" class="select select-bordered w-full">
+                                <option value="">Any</option>
+                                @foreach ($customers as $customer)
+                                    <option value="{{ $customer->id }}" @selected((string) old('customer_id') === (string) $customer->id)>
+                                        {{ $customer->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label class="label" for="export_date_from">
+                                <span class="label-text font-medium">Date From</span>
+                            </label>
+                            <input id="export_date_from" type="date" name="date_from" value="{{ old('date_from') }}" class="input input-bordered w-full" />
+                        </div>
+                        <div>
+                            <label class="label" for="export_date_to">
+                                <span class="label-text font-medium">Date To</span>
+                            </label>
+                            <input id="export_date_to" type="date" name="date_to" value="{{ old('date_to') }}" class="input input-bordered w-full" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="label">
+                            <span class="label-text font-medium">Columns</span>
+                        </label>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            @foreach ($exportableColumns as $column => $label)
+                                <label class="label cursor-pointer justify-start gap-2 rounded border border-base-300 px-3 py-2">
+                                    <input type="checkbox" name="columns[]" value="{{ $column }}" class="checkbox checkbox-sm"
+                                        @checked(in_array($column, old('columns', array_keys($exportableColumns)), true)) />
+                                    <span class="label-text">{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('columns')
+                            <p class="mt-1 text-sm text-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="btn btn-primary justify-self-start">Run Export</button>
+                </form>
+
+                <div>
+                    <h4 class="mb-2 font-medium">Recent Export Operations</h4>
+                    <div class="overflow-x-auto rounded-box border border-base-300">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Format</th>
+                                    <th>Status</th>
+                                    <th>Records</th>
+                                    <th>Download</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($recentOrderExportLogs as $exportLog)
+                                    <tr>
+                                        <td>{{ strtoupper($exportLog->file_format) }}</td>
+                                        <td><span class="badge">{{ $exportLog->status->value }}</span></td>
+                                        <td>{{ $exportLog->record_count }}</td>
+                                        <td>
+                                            @if ($exportLog->output_path)
+                                                <a href="{{ route('admin.orders.export.download', $exportLog) }}" class="link link-primary">Download</a>
+                                            @else
+                                                <span class="text-base-content/50">Pending</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="text-base-content/50">No order exports yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="card overflow-x-auto border border-base-300 bg-base-100">
             <div class="overflow-x-auto">
                 <table class="table table-zebra w-full">
                     <thead>
                         <tr class="border-b border-base-300 bg-base-200">
-                            <th class="cursor-pointer">Order ID</th>
+                            <th>Reference</th>
                             <th>Customer</th>
                             <th>Address</th>
                             <th>Items</th>
-                            <th class="cursor-pointer">Total</th>
+                            <th>Total</th>
                             <th>Status</th>
-                            <th class="cursor-pointer">Date</th>
+                            <th>Date</th>
                             <th class="text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="orders-tbody">
-                        <!-- Orders will be populated here -->
-                        @foreach($orders as $order)
+                    <tbody>
+                        @foreach ($orders as $order)
                             <tr>
-                                <td class="font-semibold">ORD-{{ $order->reference_number }}</td>
+                                <td class="font-semibold">{{ $order->reference_number }}</td>
                                 <td>{{ $order->customer->name }}</td>
                                 <td class="text-sm text-base-content/70">{{ $order->getFullAddress() }}</td>
                                 <td>{{ $order->item_count }}</td>
-                                <td class="font-semibold">₱{{ $order->total_amount }}</td>
+                                <td class="font-semibold">₱{{ number_format((float) $order->total_amount, 2) }}</td>
                                 <td>
                                     <div class="badge badge-outline {{ $order->getStatusBadgeClass() }}">
                                         {{ $order->getStatusLabel() }}
@@ -121,77 +261,28 @@
                                 </td>
                                 <td class="text-sm">{{ $order->created_at->format('F j, Y') }}</td>
                                 <td>
-                                    <div class="flex gap-2 justify-center">
+                                    <div class="flex justify-center gap-2">
                                         <div class="dropdown dropdown-end">
                                             <button class="btn btn-xs btn-ghost" tabindex="0" title="Actions">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path
-                                                        d="M12 8c1.1 0 2-0.9 2-2s-0.9-2-2-2-2 0.9-2 2 0.9 2 2 2zm0 2c-1.1 0-2 0.9-2 2s0.9 2 2 2 2-0.9 2-2-0.9-2-2-2zm0 6c-1.1 0-2 0.9-2 2s0.9 2 2 2 2-0.9 2-2-0.9-2-2-2z" />
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
                                                 </svg>
                                             </button>
-                                            <ul tabindex="0"
-                                                class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
-                                                <li>
-                                                    <form method="POST" action="{{ route('admin.orders.edit', [$order]) }}"
-                                                        class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="pending">
-                                                        <button type="submit" {{ $order->status === 'pending' ? 'disabled' : '' }}
-                                                            class="{{ $order->status === 'pending' ? 'opacity-50 cursor-not-allowed' : '' }}">
-                                                            Mark as Pending
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('admin.orders.edit', [$order]) }}"
-                                                        class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="processing">
-                                                        <button type="submit" {{ $order->status === 'processing' ? 'disabled' : '' }}
-                                                            class="{{ $order->status === 'processing' ? 'opacity-50 cursor-not-allowed' : '' }}">
-                                                            Mark as Processing
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('admin.orders.edit', [$order]) }}"
-                                                        class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="shipped">
-                                                        <button type="submit" {{ $order->status === 'shipped' ? 'disabled' : '' }}
-                                                            class="{{ $order->status === 'shipped' ? 'opacity-50 cursor-not-allowed' : '' }}">
-                                                            Mark as Shipped
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('admin.orders.edit', [$order]) }}"
-                                                        class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="completed">
-                                                        <button type="submit" {{ $order->status === 'completed' ? 'disabled' : '' }}
-                                                            class="{{ $order->status === 'completed' ? 'opacity-50 cursor-not-allowed' : '' }}">
-                                                            Mark as Completed
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('admin.orders.edit', [$order]) }}"
-                                                        class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="cancelled">
-                                                        <button type="submit" {{ $order->status === 'cancelled' ? 'disabled' : '' }}
-                                                            class="text-error {{ $order->status === 'cancelled' ? 'opacity-50 cursor-not-allowed' : '' }}">
-                                                            Cancel Order
-                                                        </button>
-                                                    </form>
-                                                </li>
+                                            <ul tabindex="0" class="dropdown-content z-[1] menu rounded-box bg-base-100 p-2 shadow w-52">
+                                                @foreach (['pending' => 'Mark as Pending', 'processing' => 'Mark as Processing', 'shipped' => 'Mark as Shipped', 'completed' => 'Mark as Completed', 'cancelled' => 'Cancel Order'] as $value => $label)
+                                                    <li>
+                                                        <form method="POST" action="{{ route('admin.orders.edit', $order) }}" class="inline">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="status" value="{{ $value }}">
+                                                            <button type="submit"
+                                                                {{ $order->status === $value ? 'disabled' : '' }}
+                                                                class="{{ $value === 'cancelled' ? 'text-error' : '' }} {{ $order->status === $value ? 'opacity-50 cursor-not-allowed' : '' }}">
+                                                                {{ $label }}
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                @endforeach
                                             </ul>
                                         </div>
                                     </div>
@@ -202,7 +293,6 @@
                 </table>
             </div>
 
-            <!-- Table Footer with Pagination -->
             <div class="p-4">
                 {{ $orders->links() }}
             </div>

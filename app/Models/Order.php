@@ -64,7 +64,7 @@ class Order extends Model implements Auditable
     {
         return match($this->status) {
             'pending' => 'badge-warning',
-            'processed' => 'badge-info',
+            'processing' => 'badge-info',
             'shipped' => 'badge-primary',
             'completed' => 'badge-success',
             'cancelled' => 'badge-error',

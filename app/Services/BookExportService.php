@@ -178,10 +178,11 @@ class BookExportService
 
     public function failureReportResponse(string $filePath): BinaryFileResponse
     {
-        abort_unless(Storage::disk('local')->exists($filePath), 404);
+        $disk = Storage::disk('public')->exists($filePath) ? 'public' : 'local';
+        abort_unless(Storage::disk($disk)->exists($filePath), 404);
 
         return response()->download(
-            Storage::disk('local')->path($filePath),
+            Storage::disk($disk)->path($filePath),
             basename($filePath)
         );
     }

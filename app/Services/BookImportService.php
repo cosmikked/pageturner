@@ -8,6 +8,7 @@ use App\Models\ImportLog;
 use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -15,12 +16,25 @@ class BookImportService
 {
     public function createLog(int $userId, UploadedFile $file, string $duplicateStrategy): ImportLog
     {
-        $storedPath = $file->store('imports/books', 'local');
+        $storedPath = 'imports/books/'.Str::uuid().'.'.$file->getClientOriginalExtension();
+        $disk = 'public';
+        $fullPath = Storage::disk($disk)->path($storedPath);
+        $directory = dirname($fullPath);
+
+        if (! is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+
+        $stored = copy($file->getRealPath(), $fullPath);
+
+        if (! $stored) {
+            throw new Exception('Unable to store import file.');
+        }
 
         return ImportLog::create([
             'user_id' => $userId,
             'filename' => $file->getClientOriginalName(),
-            'storage_disk' => 'local',
+            'storage_disk' => $disk,
             'file_path' => $storedPath,
             'file_format' => strtolower($file->getClientOriginalExtension()),
             'duplicate_strategy' => $duplicateStrategy,
@@ -90,7 +104,12 @@ class BookImportService
 
     private function detectTotalRows(ImportLog $importLog): int
     {
-        $fullPath = Storage::disk($importLog->storage_disk)->path($importLog->file_path);
+        $fullPath = Storage::disk($importLog->storage_disk)->path((string) $importLog->file_path);
+
+        if (! Storage::disk($importLog->storage_disk)->exists((string) $importLog->file_path)) {
+            throw new Exception('Stored import file could not be found.');
+        }
+
         $reader = IOFactory::createReaderForFile($fullPath);
         $worksheetInfo = $reader->listWorksheetInfo($fullPath);
         $rowCount = (int) ($worksheetInfo[0]['totalRows'] ?? 1);
@@ -101,7 +120,7 @@ class BookImportService
     private function writeFailureReport(ImportLog $importLog): string
     {
         $path = sprintf('imports/books/failures/import-failures-%d.csv', $importLog->id);
-        $fullPath = Storage::disk('local')->path($path);
+        $fullPath = Storage::disk('public')->path($path);
         $directory = dirname($fullPath);
 
         if (! is_dir($directory)) {

@@ -12,11 +12,12 @@
                     <h4 class="text-gray-600 text-lg font-medium leading-loose">Date Ordered:
                         {{ $order->created_at->format('F j, Y') }}
                     </h4>
+                    <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline mt-2">Download Invoice</a>
                 </div>
                 <div class="w-full flex-col justify-center items-start gap-8 flex">
                     @php
-                        $statuses = ['pending', 'processed', 'shipped', 'completed'];
-                        $statusLabels = ['Pending', 'Processed', 'Shipped', 'Completed'];
+                        $statuses = ['pending', 'processing', 'shipped', 'completed'];
+                        $statusLabels = ['Pending', 'Processing', 'Shipped', 'Completed'];
                         $currentStatusIndex = array_search($order->status, $statuses);
                         if ($currentStatusIndex === false && $order->status === 'cancelled') {
                             $currentStatusIndex = -1;
@@ -31,7 +32,7 @@
 
                     <ul class="steps w-full {{ $order->status === 'cancelled' ? 'opacity-50' : '' }}">
                         <li class="step {{ $currentStatusIndex >= 0 ? 'step-primary' : '' }}">Pending</li>
-                        <li class="step {{ $currentStatusIndex >= 1 ? 'step-primary' : '' }}">Processed</li>
+                        <li class="step {{ $currentStatusIndex >= 1 ? 'step-primary' : '' }}">Processing</li>
                         <li class="step {{ $currentStatusIndex >= 2 ? 'step-primary' : '' }}">Shipped</li>
                         <li class="step {{ $currentStatusIndex >= 3 ? 'step-primary' : '' }}">Completed</li>
                     </ul>
