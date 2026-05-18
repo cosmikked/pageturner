@@ -76,6 +76,25 @@
             </div>
         </section>
 
+        <section class="mb-12">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-base-content uppercase tracking-wide">{{ $recommendationLabel }}</h2>
+                <a href="/books" class="text-xs font-semibold text-primary hover:underline">Browse All Books</a>
+            </div>
+
+            @if(($recommendedBooks ?? collect())->isNotEmpty())
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                    @foreach($recommendedBooks as $recommendation)
+                        @include('catalog.partials.recommendation-card', ['recommendation' => $recommendation])
+                    @endforeach
+                </div>
+            @else
+                <div class="bg-base-200 border border-base-300 p-6 text-center rounded">
+                    <p class="text-base-content/60">Recommendations will appear here as you browse and order books.</p>
+                </div>
+            @endif
+        </section>
+
         {{-- Order Status Summary --}}
         <section class="mb-12">
             <h2 class="text-lg font-bold mb-4 text-base-content uppercase tracking-wide">Order Status</h2>

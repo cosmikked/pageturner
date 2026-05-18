@@ -22,6 +22,7 @@ use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\OrderExportController as CustomerOrderExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SupportChatController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BrowseCatalogController::class, 'landing'])->middleware(['password_changed', 'scoped_rate_limit:public-catalog'])->name('home');
@@ -34,6 +35,8 @@ Route::get('/', [BrowseCatalogController::class, 'landing'])->middleware(['passw
 Route::get('/categories', [BrowseCatalogController::class, 'showAllCategories'])->middleware(['password_changed', 'scoped_rate_limit:public-catalog'])->name('categories.index');
 Route::get('/books', [BrowseCatalogController::class, 'showAllBooks'])->middleware(['password_changed', 'scoped_rate_limit:public-catalog'])->name('books.index');
 Route::get('/books/{book}', [BrowseCatalogController::class, 'show'])->middleware(['password_changed', 'scoped_rate_limit:public-catalog'])->name('books.show');
+Route::post('/support/chat', [SupportChatController::class, 'store'])->middleware(['password_changed', 'scoped_rate_limit:public-catalog'])->name('support.chat.store');
+Route::delete('/support/chat', [SupportChatController::class, 'reset'])->middleware(['password_changed'])->name('support.chat.reset');
 
 // anyone except admins can access these routes 
 Route::middleware(['can:view-cart', 'password_changed'])->prefix('cart')->name('cart.')->group(function () {

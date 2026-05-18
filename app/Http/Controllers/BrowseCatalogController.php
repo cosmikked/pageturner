@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\BookViewHistory;
 use App\Models\Book;
 use App\Models\Category;
+use App\Services\AiRecommendationExplanationService;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 
 class BrowseCatalogController extends Controller
@@ -83,7 +85,11 @@ class BrowseCatalogController extends Controller
         return view('catalog.books.index', compact('books', 'categories'));
     }
 
-    public function show(Book $book) {
+    public function show(
+        Book $book,
+        RecommendationService $recommendationService,
+        AiRecommendationExplanationService $aiRecommendationExplanationService
+    ) {
         $book->load('category', 'reviews');
 
         if (auth()->check() && ! auth()->user()->isAdmin()) {
@@ -97,6 +103,20 @@ class BrowseCatalogController extends Controller
             ]);
         }
 
-        return view('catalog.books.show', compact('book'));
+        $relatedRecommendations = $recommendationService->forBook(
+            $book,
+            auth()->check() && ! auth()->user()->isAdmin() ? auth()->user() : null,
+            4
+        );
+
+        $relatedRecommendations = $aiRecommendationExplanationService->attachExplanations(
+            $relatedRecommendations,
+            auth()->check() && ! auth()->user()->isAdmin()
+                ? $recommendationService->summarizeUserInterests(auth()->user())
+                : [],
+            'book-page'
+        );
+
+        return view('catalog.books.show', compact('book', 'relatedRecommendations'));
     }
 }

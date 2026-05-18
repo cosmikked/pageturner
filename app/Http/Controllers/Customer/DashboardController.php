@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
-use Illuminate\Http\Request;
+use App\Services\AiRecommendationExplanationService;
+use App\Services\RecommendationService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(
+        RecommendationService $recommendationService,
+        AiRecommendationExplanationService $aiRecommendationExplanationService
+    )
     {
         $user = Auth::user();
 
@@ -57,6 +59,15 @@ class DashboardController extends Controller
 
         // Get user's reviews
         $userReviews = $user->reviews()->with('book')->orderBy('created_at', 'desc')->get();
+        $recommendationLabel = $recommendationService->hasMeaningfulHistory($user)
+            ? 'Recommended for You'
+            : 'Popular with Readers';
+        $recommendedBooks = $recommendationService->forUser($user, 6);
+        $recommendedBooks = $aiRecommendationExplanationService->attachExplanations(
+            $recommendedBooks,
+            $recommendationService->summarizeUserInterests($user),
+            'dashboard'
+        );
 
         return view('customer.dashboard', [
             'totalOrders' => $totalOrders,
@@ -69,6 +80,8 @@ class DashboardController extends Controller
             'booksAwaitingReview' => $booksAwaitingReview,
             'recentBooks' => $recentBooks,
             'userReviews' => $userReviews,
+            'recommendationLabel' => $recommendationLabel,
+            'recommendedBooks' => $recommendedBooks,
         ]);
     }
 }

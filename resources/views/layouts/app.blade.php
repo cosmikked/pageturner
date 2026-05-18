@@ -47,6 +47,7 @@
                 @yield('content')
             </main>
         </div>
+        <x-support-chat />
     </body>
 
 </html>

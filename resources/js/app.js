@@ -183,6 +183,90 @@ window.adminNotifications = (initialFeed = {}) => ({
     },
 });
 
+window.supportChat = (payload = {}) => ({
+    open: false,
+    loading: false,
+    draft: '',
+    error: '',
+    storeUrl: payload.storeUrl,
+    resetUrl: payload.resetUrl,
+    suggestions: payload.initialSuggestions ?? [],
+    entries: [
+        {
+            id: 'welcome',
+            role: 'assistant',
+            content: 'Hi! I can help with orders, books, checkout, reviews, and store policies.',
+        },
+    ],
+
+    async sendMessage() {
+        const message = this.draft.trim();
+
+        if (! message || this.loading) {
+            return;
+        }
+
+        this.error = '';
+        this.entries.push({
+            id: `user-${Date.now()}`,
+            role: 'user',
+            content: message,
+        });
+        this.draft = '';
+        this.loading = true;
+        this.scrollToBottom();
+
+        try {
+            const { data } = await window.axios.post(this.storeUrl, { message });
+
+            this.entries.push({
+                id: `assistant-${Date.now()}`,
+                role: 'assistant',
+                content: data.reply ?? 'I could not generate a reply right now.',
+            });
+            this.suggestions = Array.isArray(data.suggestions) ? data.suggestions : this.suggestions;
+        } catch (error) {
+            this.error = error?.response?.data?.message ?? 'Support chat is unavailable right now.';
+        } finally {
+            this.loading = false;
+            this.scrollToBottom();
+        }
+    },
+
+    useSuggestion(suggestion) {
+        this.draft = suggestion;
+        this.sendMessage();
+    },
+
+    async resetChat() {
+        this.entries = [
+            {
+                id: `welcome-${Date.now()}`,
+                role: 'assistant',
+                content: 'Hi! I can help with orders, books, checkout, reviews, and store policies.',
+            },
+        ];
+        this.error = '';
+
+        try {
+            const { data } = await window.axios.delete(this.resetUrl);
+            this.suggestions = Array.isArray(data.suggestions) ? data.suggestions : this.suggestions;
+        } catch {
+            // Ignore reset failures and keep the local state clean.
+        }
+    },
+
+    scrollToBottom() {
+        queueMicrotask(() => {
+            const element = this.$refs.messages;
+
+            if (element) {
+                element.scrollTop = element.scrollHeight;
+            }
+        });
+    },
+});
+
 window.Alpine = Alpine;
 
 Alpine.start();

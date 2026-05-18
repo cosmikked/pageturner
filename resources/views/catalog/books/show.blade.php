@@ -12,10 +12,10 @@
                 <!-- Left: Book Image -->
                 <div class="flex flex-col gap-4">
                     <!-- Book Cover Image -->
-                    <div class="bg-base-200 rounded-lg overflow-hidden">
+                    <div class="bg-base-200 rounded-lg overflow-hidden max-w-md mx-auto lg:mx-0">
                         <img src="{{ $book->cover_image_url ?: $bookPlaceholder }}" alt="{{ $book->title }}"
                             onerror="this.onerror=null;this.src='{{ $bookPlaceholder }}';"
-                            class="w-full h-auto object-cover" />
+                            class="w-full h-auto max-h-[32rem] object-contain" />
                     </div>
                 </div>
 
@@ -157,6 +157,24 @@
                     </div>
                 </div>
             </div>
+
+            @if(($relatedRecommendations ?? collect())->isNotEmpty())
+                <section class="pt-4 border-t border-base-300">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-base-content">You May Also Like</h2>
+                            <p class="text-sm text-base-content/60">More books that fit this title and your reading interests.</p>
+                        </div>
+                        <a href="{{ route('books.index') }}" class="text-sm font-semibold text-primary hover:underline">Browse more</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        @foreach($relatedRecommendations as $recommendation)
+                            @include('catalog.partials.recommendation-card', ['recommendation' => $recommendation])
+                        @endforeach
+                    </div>
+                </section>
+            @endif
         </div>
     </div>
 
