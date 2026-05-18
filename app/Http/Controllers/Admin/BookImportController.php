@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\BookImportRequest;
 use App\Jobs\ImportBooksJob;
 use App\Models\ImportLog;
 use App\Services\AdminTaskNotificationService;
+use App\Services\AuditTrailService;
 use App\Services\BookExportService;
 use App\Services\BookImportService;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,10 @@ class BookImportController extends Controller
 
         ImportBooksJob::dispatch($importLog->id);
         $notificationService->notifyImportQueued($importLog);
+        app(AuditTrailService::class)->recordSystemEvent('book_import_queued', $importLog, [
+            'filename' => $importLog->filename,
+            'status' => $importLog->status?->value,
+        ], ['system', 'imports'], $importLog->id);
 
         return redirect()
             ->route('admin.books.index')

@@ -61,7 +61,7 @@ it('shows backup status widgets on the data management dashboard and keeps them 
 
 it('lets admins trigger a manual backup from the dashboard', function () {
     $runner = Mockery::mock(BackupCommandRunner::class);
-    $runner->shouldReceive('runBackup')->once()->andReturn([
+    $runner->shouldReceive('runBackup')->once()->with(true)->andReturn([
         'exit_code' => 0,
         'output' => 'Backup completed.',
     ]);

@@ -7,7 +7,7 @@
             <p class="text-xs font-semibold uppercase tracking-widest text-base-content/60 mb-2">Welcome back</p>
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                    <h1 class="text-3xl md:text-4xl font-bold">{{ Auth::user()->name }}</h1>
+                    <h1 class="text-3xl md:text-4xl font-bold text-primary">{{ Auth::user()->name }}</h1>
                     <p class="text-sm text-base-content/70 mt-2">
                         You have <strong>{{ $pendingOrdersCount ?? 0 }} pending order</strong> and
                         <strong>{{ $booksAwaitingReview ?? 0 }} books waiting for your review.</strong>

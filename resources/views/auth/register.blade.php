@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @php($nonRateLimitErrors = collect($errors->all())->reject(fn ($error) => $error === $errors->first('rate_limit'))->values())
     <section class="bg-base-100 p-6">
         <header class="mb-6">
             <h2 class="text-lg font-bold text-base-content">
@@ -9,8 +10,10 @@
             </p>
         </header>
 
+        <x-rate-limit-alert class="mb-4" />
+
         <!-- Error Messages -->
-        @if ($errors->any())
+        @if ($nonRateLimitErrors->isNotEmpty())
             <div class="mb-4">
                 <div class="alert alert-error">
                     <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none"
@@ -19,7 +22,7 @@
                             d="M10 14l-2-2m0 0l-2-2m2 2l2-2m-2 2l-2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <div>
-                        @foreach ($errors->all() as $error)
+                        @foreach ($nonRateLimitErrors as $error)
                             <div>{{ $error }}</div>
                         @endforeach
                     </div>

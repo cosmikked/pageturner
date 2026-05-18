@@ -71,6 +71,22 @@ it('exports admin orders as csv and logs the download', function () {
         ->and($exportLog->selected_columns)->toBe(['reference_number', 'customer_name', 'total_amount']);
 });
 
+it('exports admin orders as pdf', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $customer = User::factory()->customer()->create();
+    createOrderForUser($customer, 'completed');
+
+    $response = $this->actingAs($admin)->post(route('admin.orders.export.store'), [
+        'format' => 'pdf',
+        'columns' => ['reference_number', 'customer_name', 'total_amount'],
+    ]);
+
+    $response->assertOk()->assertDownload();
+    expect($response->headers->get('content-type'))->toContain('application/pdf');
+});
+
 it('allows customers to download invoices for their own orders only', function () {
     Storage::fake('local');
 

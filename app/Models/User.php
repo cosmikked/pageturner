@@ -79,6 +79,11 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
         return $this->hasMany(ExportLog::class);
     }
 
+    public function bookViewHistories()
+    {
+        return $this->hasMany(BookViewHistory::class);
+    }
+
     public function initiatedScheduledTasks()
     {
         return $this->hasMany(ScheduledTask::class, 'initiated_by');

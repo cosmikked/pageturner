@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class BookExportService
 {
     public function __construct(
+        private readonly AuditTrailService $auditTrailService,
         private readonly AdminTaskNotificationService $notificationService
     ) {
     }
@@ -151,6 +152,10 @@ class BookExportService
 
         $exportLog = $exportLog->fresh();
         $this->notificationService->notifyExportCompleted($exportLog);
+        $this->auditTrailService->recordSystemEvent('book_export_completed', $exportLog, [
+            'record_count' => $exportLog->record_count,
+            'format' => $exportLog->file_format,
+        ], ['system', 'exports'], $exportLog->id);
 
         return $exportLog;
     }
@@ -207,6 +212,10 @@ class BookExportService
         ]);
 
         $this->notificationService->notifyExportFailed($exportLog->fresh(), $message);
+        $this->auditTrailService->recordSystemEvent('book_export_failed', $exportLog, [
+            'record_count' => $exportLog->record_count,
+            'error' => $message,
+        ], ['system', 'exports'], $exportLog->id);
     }
 
     public static function importTemplateColumns(): array

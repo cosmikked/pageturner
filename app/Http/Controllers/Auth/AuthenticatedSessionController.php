@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\AuditTrailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,11 +23,23 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, AuditTrailService $auditTrailService): RedirectResponse
     {
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        if ($request->user()) {
+            $auditTrailService->record(
+                'login',
+                $request->user(),
+                [],
+                ['authenticated' => true],
+                ['guard' => 'web'],
+                ['auth'],
+                $request->user(),
+            );
+        }
 
         if ($request->user()?->must_change_password) {
             return redirect()
@@ -40,8 +53,22 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AuditTrailService $auditTrailService): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user) {
+            $auditTrailService->record(
+                'logout',
+                $user,
+                ['authenticated' => true],
+                ['authenticated' => false],
+                ['guard' => 'web'],
+                ['auth'],
+                $user,
+            );
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

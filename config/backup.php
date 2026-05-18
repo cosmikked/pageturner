@@ -1,5 +1,10 @@
 <?php
 
+$backupArchivePassword = env('BACKUP_ARCHIVE_PASSWORD');
+$backupArchivePassword = is_string($backupArchivePassword) && trim($backupArchivePassword) === ''
+    ? null
+    : $backupArchivePassword;
+
 $backupIncludePaths = array_values(array_filter([
     file_exists(base_path('.env')) ? base_path('.env') : null,
     is_dir(base_path('config')) ? base_path('config') : null,
@@ -175,7 +180,7 @@ return [
          * The password to be used for archive encryption.
          * Set to `null` to disable encryption.
          */
-        'password' => env('BACKUP_ARCHIVE_PASSWORD'),
+        'password' => $backupArchivePassword,
 
         /*
          * The encryption algorithm to be used for archive encryption.

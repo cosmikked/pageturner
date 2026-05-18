@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class OrderExportService
 {
     public function __construct(
+        private readonly AuditTrailService $auditTrailService,
         private readonly AdminTaskNotificationService $notificationService
     ) {
     }
@@ -219,6 +220,12 @@ class OrderExportService
             $this->notificationService->notifyExportCompleted($exportLog);
         }
 
+        $this->auditTrailService->recordSystemEvent('order_export_completed', $exportLog, [
+            'export_type' => $exportLog->export_type,
+            'record_count' => $exportLog->record_count,
+            'format' => $exportLog->file_format,
+        ], ['system', 'exports'], $exportLog->id);
+
         return $exportLog;
     }
 
@@ -257,6 +264,11 @@ class OrderExportService
             'finished_at' => now(),
         ]);
 
+        $this->auditTrailService->recordSystemEvent('invoice_export_completed', $exportLog, [
+            'order_id' => $order->id,
+            'reference_number' => $order->reference_number,
+        ], ['system', 'exports'], $exportLog->id);
+
         return $exportLog->fresh();
     }
 
@@ -291,6 +303,12 @@ class OrderExportService
         if ($this->shouldNotifyAdminsForExport($exportLog)) {
             $this->notificationService->notifyExportFailed($exportLog, $message);
         }
+
+        $this->auditTrailService->recordSystemEvent('order_export_failed', $exportLog, [
+            'export_type' => $exportLog->export_type,
+            'record_count' => $exportLog->record_count,
+            'error' => $message,
+        ], ['system', 'exports'], $exportLog->id);
     }
 
     public function columnLabels(array $columns, array $availableColumns): array
@@ -359,7 +377,7 @@ class OrderExportService
                 'rows' => $rows,
                 'columns' => $columns,
                 'generatedAt' => now(),
-            ]);
+            ])->setPaper('a4', $this->pdfOrientationForExport($exportLog));
 
             Storage::disk('local')->put($path, $pdf->output());
 
@@ -420,6 +438,14 @@ class OrderExportService
     private function formatMoney(float $value): string
     {
         return number_format($value, 2, '.', '');
+    }
+
+    private function pdfOrientationForExport(ExportLog $exportLog): string
+    {
+        return in_array($exportLog->export_type, [
+            self::ADMIN_ORDER_EXPORT,
+            self::CUSTOMER_ORDER_HISTORY_EXPORT,
+        ], true) ? 'landscape' : 'portrait';
     }
 
     private function shouldNotifyAdminsForExport(ExportLog $exportLog): bool

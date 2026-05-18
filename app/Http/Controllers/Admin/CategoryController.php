@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\AuditTrailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -100,13 +101,28 @@ class CategoryController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id, AuditTrailService $auditTrailService)
     {
         $category = Category::findOrFail($id);
 
         Gate::authorize('delete', $category);
 
+        $oldValues = [
+            'name' => $category->name,
+            'description' => $category->description,
+        ];
+
         $category->delete();
+
+        $auditTrailService->record(
+            'admin_resource_deleted',
+            $category,
+            $oldValues,
+            [],
+            ['resource' => 'category'],
+            ['critical', 'catalog'],
+            request()->user(),
+        );
 
         return redirect()
             ->route('admin.categories.index')

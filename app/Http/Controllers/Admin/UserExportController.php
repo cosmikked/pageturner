@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UserExportRequest;
 use App\Jobs\ExportUsersJob;
 use App\Models\ExportLog;
 use App\Services\AdminTaskNotificationService;
+use App\Services\AuditTrailService;
 use App\Services\UserExportService;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -36,6 +37,11 @@ class UserExportController extends Controller
         if ($recordCount > UserExportService::LARGE_EXPORT_THRESHOLD) {
             ExportUsersJob::dispatch($exportLog->id);
             $notificationService->notifyExportQueued($exportLog);
+            app(AuditTrailService::class)->recordSystemEvent('user_export_queued', $exportLog, [
+                'record_count' => $recordCount,
+                'format' => $validated['format'],
+                'redaction_mode' => $validated['redaction_mode'],
+            ], ['system', 'exports'], $exportLog->id);
 
             return redirect()
                 ->route('admin.users.index')

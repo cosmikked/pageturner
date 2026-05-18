@@ -211,7 +211,8 @@ it('archives old audit rows before deleting them from the live table', function 
         ->and(Audit::query()->whereIn('id', $oldAuditIds)->exists())->toBeFalse();
 
     $archives = Storage::disk('local')->allFiles('maintenance/audit-archives');
-    expect($archives)->toHaveCount(1);
+    expect($archives)->toHaveCount(2)
+        ->and(collect($archives)->contains(fn (string $path) => str_contains($path, '.manifest.json')))->toBeTrue();
 
     $task = ScheduledTask::query()->where('task_key', 'audit_archive')->latest()->first();
 

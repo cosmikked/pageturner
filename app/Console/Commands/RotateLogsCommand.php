@@ -33,7 +33,7 @@ class RotateLogsCommand extends Command
 
         try {
             $logFiles = collect(File::files($logDirectory))
-                ->filter(fn ($file) => $file->getExtension() === 'log')
+                ->filter(fn ($file) => $file->getExtension() === 'log' && $file->getFilename() !== 'laravel.log')
                 ->sortByDesc(fn ($file) => $file->getMTime())
                 ->values();
 

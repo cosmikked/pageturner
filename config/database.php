@@ -2,6 +2,33 @@
 
 use Illuminate\Support\Str;
 
+$windowsPostgresBinaryPath = null;
+
+if (DIRECTORY_SEPARATOR === '\\') {
+    $configuredPgDumpPath = env('PG_DUMP_BINARY_PATH');
+
+    if (is_string($configuredPgDumpPath) && trim($configuredPgDumpPath) !== '') {
+        $windowsPostgresBinaryPath = rtrim(trim($configuredPgDumpPath), '\\/');
+    } else {
+        $candidates = array_merge(
+            glob('C:\\Program Files\\PostgreSQL\\*\\bin') ?: [],
+            glob('C:\\Program Files (x86)\\PostgreSQL\\*\\bin') ?: [],
+            [
+                'C:\\xampp\\pgsql\\bin',
+            ]
+        );
+
+        rsort($candidates);
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate.DIRECTORY_SEPARATOR.'pg_dump.exe')) {
+                $windowsPostgresBinaryPath = $candidate;
+                break;
+            }
+        }
+    }
+}
+
 return [
 
     /*
@@ -96,6 +123,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'dump' => array_filter([
+                'dump_binary_path' => env('PG_DUMP_BINARY_PATH', $windowsPostgresBinaryPath),
+            ]),
         ],
 
         'sqlsrv' => [

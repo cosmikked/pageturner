@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExportLog;
 use App\Models\ImportLog;
 use App\Models\User;
+use App\Services\AuditTrailService;
 use App\Services\UserExportService;
 use Illuminate\Http\Request;
 
@@ -59,5 +60,34 @@ class UserController extends Controller
             'exportableColumns' => UserExportService::AVAILABLE_COLUMNS,
             'redactionModes' => UserExportService::REDACTION_MODES,
         ]);
+    }
+
+    public function updateRole(Request $request, User $user, AuditTrailService $auditTrailService)
+    {
+        $validated = $request->validate([
+            'role' => ['required', 'in:customer,admin'],
+        ]);
+
+        $oldRole = $user->role;
+
+        $user->update([
+            'role' => $validated['role'],
+        ]);
+
+        if ($oldRole !== $user->role) {
+            $auditTrailService->record(
+                'role_changed',
+                $user,
+                ['role' => $oldRole],
+                ['role' => $user->role],
+                [],
+                ['security', 'critical'],
+                $request->user(),
+            );
+        }
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', "Updated {$user->email} to the {$user->role} role.");
     }
 }

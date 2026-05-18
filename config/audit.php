@@ -99,6 +99,8 @@ return [
         'cvv',
     ],
 
+    'redact_placeholder' => '[REDACTED]',
+
     /*
     |--------------------------------------------------------------------------
     | Empty Values
@@ -180,6 +182,27 @@ return [
             'table' => 'audits',
             'connection' => null,
         ],
+    ],
+
+    'archive' => [
+        'disk' => env('AUDIT_ARCHIVE_DISK', 'local'),
+        'path' => env('AUDIT_ARCHIVE_PATH', 'maintenance/audit-archives'),
+        'live_retention_years' => (int) env('AUDIT_LIVE_RETENTION_YEARS', 1),
+        'archive_retention_years' => (int) env('AUDIT_ARCHIVE_RETENTION_YEARS', 5),
+    ],
+
+    'critical_events' => [
+        'role_changed',
+        'login_failed',
+        'login_lockout',
+        'email_verified',
+        'email_verification_reset',
+        'admin_resource_deleted',
+        'admin_backup_run',
+    ],
+
+    'alerts' => [
+        'enabled' => env('AUDIT_ALERTS_ENABLED', true),
     ],
 
     /*

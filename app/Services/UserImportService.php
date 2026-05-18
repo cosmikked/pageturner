@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class UserImportService
 {
     public function __construct(
+        private readonly AuditTrailService $auditTrailService,
         private readonly AdminTaskNotificationService $notificationService
     ) {
     }
@@ -90,6 +91,12 @@ class UserImportService
 
         $importLog = $importLog->fresh();
         $this->notificationService->notifyImportCompleted($importLog);
+        $this->auditTrailService->recordSystemEvent('user_import_completed', $importLog, [
+            'filename' => $importLog->filename,
+            'success_count' => $importLog->success_count,
+            'failure_count' => $importLog->failure_count,
+            'role' => $metadata['role'] ?? null,
+        ], ['system', 'imports'], $importLog->id);
 
         return $importLog;
     }
@@ -124,6 +131,10 @@ class UserImportService
         ]);
 
         $this->notificationService->notifyImportFailed($importLog->fresh(), $message);
+        $this->auditTrailService->recordSystemEvent('user_import_failed', $importLog, [
+            'filename' => $importLog->filename,
+            'error' => $message,
+        ], ['system', 'imports'], $importLog->id);
     }
 
     private function detectTotalRows(ImportLog $importLog): int

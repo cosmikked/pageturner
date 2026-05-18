@@ -43,6 +43,11 @@ class Book extends Model implements Auditable
         return $this->hasMany(Review::class);
     }
 
+    public function viewHistories() : HasMany
+    {
+        return $this->hasMany(BookViewHistory::class);
+    }
+
     public function getAverageRating(): float
     {
         $average = $this->reviews()->avg('rating');

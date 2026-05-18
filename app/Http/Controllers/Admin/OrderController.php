@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExportLog;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\AuditTrailService;
 use App\Services\OrderExportService;
 use Illuminate\Http\Request;
 
@@ -61,23 +62,59 @@ class OrderController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Order $order)
+    public function update(Request $request, Order $order, AuditTrailService $auditTrailService)
     {
         $validated = $request->validate([
             'status' => 'required|string|in:pending,processing,shipped,completed,cancelled', 
         ]); 
 
+        $oldStatus = $order->status;
+
         $order->update($validated);
 
+        if ($oldStatus !== $order->status) {
+            $auditTrailService->record(
+                'order_status_updated',
+                $order,
+                ['status' => $oldStatus],
+                ['status' => $order->status],
+                ['reference_number' => $order->reference_number],
+                ['orders'],
+                $request->user(),
+            );
+        }
+
         return redirect()->back()->with('success', 'Order status updated successfully.');
+    }
+
+    public function updateStatus(Request $request, Order $order, AuditTrailService $auditTrailService)
+    {
+        return $this->update($request, $order, $auditTrailService);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Order $order)
+    public function destroy(Order $order, AuditTrailService $auditTrailService)
     {
+        $oldValues = [
+            'status' => $order->status,
+            'reference_number' => $order->reference_number,
+            'customer_id' => $order->customer_id,
+        ];
+
         $order->delete();
+
+        $auditTrailService->record(
+            'admin_resource_deleted',
+            $order,
+            $oldValues,
+            [],
+            ['resource' => 'order'],
+            ['critical', 'security', 'orders'],
+            request()->user(),
+        );
+
         return redirect()->back()->with('success', 'Order deleted successfully');
     }
 }

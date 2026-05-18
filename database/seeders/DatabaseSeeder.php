@@ -135,6 +135,9 @@ class DatabaseSeeder extends Seeder
             )
         ');
 
+        // -- 7. Audit logs --------------------------------------------------------
+        $this->call(AuditSeeder::class);
+
         $this->command->info('Done! Database seeded successfully.');
     }
 }

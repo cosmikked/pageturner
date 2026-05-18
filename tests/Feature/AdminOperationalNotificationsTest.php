@@ -113,7 +113,7 @@ it('creates queued and completed notifications for large admin exports', functio
 
 it('creates backup notifications and lets admins mark them as read', function () {
     $runner = Mockery::mock(BackupCommandRunner::class);
-    $runner->shouldReceive('runBackup')->once()->andReturn([
+    $runner->shouldReceive('runBackup')->once()->with(true)->andReturn([
         'exit_code' => 0,
         'output' => 'Backup completed.',
     ]);

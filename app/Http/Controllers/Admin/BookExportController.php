@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\BookExportRequest;
 use App\Jobs\ExportBooksJob;
 use App\Models\ExportLog;
 use App\Services\AdminTaskNotificationService;
+use App\Services\AuditTrailService;
 use App\Services\BookExportService;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -35,6 +36,10 @@ class BookExportController extends Controller
         if ($recordCount > BookExportService::LARGE_EXPORT_THRESHOLD) {
             ExportBooksJob::dispatch($exportLog->id);
             $notificationService->notifyExportQueued($exportLog);
+            app(AuditTrailService::class)->recordSystemEvent('book_export_queued', $exportLog, [
+                'record_count' => $recordCount,
+                'format' => $validated['format'],
+            ], ['system', 'exports'], $exportLog->id);
 
             return redirect()
                 ->route('admin.books.index')

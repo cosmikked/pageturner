@@ -15,6 +15,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class BookImportService
 {
     public function __construct(
+        private readonly AuditTrailService $auditTrailService,
         private readonly AdminTaskNotificationService $notificationService
     ) {
     }
@@ -76,6 +77,11 @@ class BookImportService
 
         $importLog = $importLog->fresh();
         $this->notificationService->notifyImportCompleted($importLog);
+        $this->auditTrailService->recordSystemEvent('book_import_completed', $importLog, [
+            'filename' => $importLog->filename,
+            'success_count' => $importLog->success_count,
+            'failure_count' => $importLog->failure_count,
+        ], ['system', 'imports'], $importLog->id);
 
         return $importLog;
     }
@@ -110,6 +116,10 @@ class BookImportService
         ]);
 
         $this->notificationService->notifyImportFailed($importLog->fresh(), $message);
+        $this->auditTrailService->recordSystemEvent('book_import_failed', $importLog, [
+            'filename' => $importLog->filename,
+            'error' => $message,
+        ], ['system', 'imports'], $importLog->id);
     }
 
     private function detectTotalRows(ImportLog $importLog): int

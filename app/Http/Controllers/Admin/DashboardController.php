@@ -79,6 +79,7 @@ class DashboardController extends Controller
                 'requested_at' => now()->toDateTimeString(),
             ],
             initiatedBy: request()->user()?->id,
+            disableBackupNotifications: true,
         );
 
         if (($result['exit_code'] ?? 1) !== 0) {

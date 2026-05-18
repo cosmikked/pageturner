@@ -107,6 +107,16 @@
                 </svg>
                 Data Management
             </a>
+            <a href="{{ route('admin.audits.index') }}"
+                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors
+                      {{ request()->routeIs('admin.audits.*') ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white hover:bg-white/10' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l3.414 3.414A1 1 0 0117 7.414V19a2 2 0 01-2 2z" />
+                </svg>
+                Audit Logs
+            </a>
             <a href="#"
                 class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors text-white/60 hover:text-white hover:bg-white/10">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"

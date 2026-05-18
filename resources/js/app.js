@@ -3,6 +3,50 @@ import './stores/index';
 
 import Alpine from 'alpinejs';
 
+window.rateLimitCountdown = (payload = {}) => ({
+    message: payload.message ?? 'Too many requests. Please retry in a moment.',
+    availableAt: payload.available_at ?? null,
+    remainingSeconds: Math.max(0, Number(payload.retry_after ?? 0)),
+    intervalId: null,
+
+    init() {
+        if (this.availableAt) {
+            this.syncWithClock();
+        }
+
+        this.intervalId = window.setInterval(() => {
+            this.syncWithClock();
+
+            if (this.remainingSeconds <= 0) {
+                window.clearInterval(this.intervalId);
+                this.intervalId = null;
+            }
+        }, 1000);
+    },
+
+    syncWithClock() {
+        if (! this.availableAt) {
+            this.remainingSeconds = Math.max(0, this.remainingSeconds - 1);
+            return;
+        }
+
+        const availableAt = new Date(this.availableAt).getTime();
+        const now = Date.now();
+        this.remainingSeconds = Math.max(0, Math.ceil((availableAt - now) / 1000));
+    },
+
+    get formattedRemaining() {
+        const minutes = Math.floor(this.remainingSeconds / 60);
+        const seconds = this.remainingSeconds % 60;
+
+        if (minutes === 0) {
+            return `${seconds}s`;
+        }
+
+        return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+    },
+});
+
 window.adminNotifications = (initialFeed = {}) => ({
     open: false,
     unreadCount: initialFeed.unread_count ?? 0,

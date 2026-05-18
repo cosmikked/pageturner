@@ -7,9 +7,12 @@ use Illuminate\Support\Facades\Storage;
 
 class BackupCommandRunner
 {
-    public function runBackup(): array
+    public function runBackup(bool $disableNotifications = false): array
     {
-        return $this->execute('backup:run');
+        return $this->execute(
+            'backup:run',
+            $disableNotifications ? ['--disable-notifications'] : []
+        );
     }
 
     public function cleanBackups(): array
@@ -47,9 +50,15 @@ class BackupCommandRunner
         ];
     }
 
-    private function execute(string $command): array
+    private function execute(string $command, array $arguments = []): array
     {
-        $exitCode = Artisan::call($command);
+        $parameterBag = ['--no-interaction' => true];
+
+        foreach ($arguments as $argument) {
+            $parameterBag[$argument] = true;
+        }
+
+        $exitCode = Artisan::call($command, $parameterBag);
 
         return [
             'exit_code' => $exitCode,

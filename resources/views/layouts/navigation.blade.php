@@ -78,6 +78,12 @@
                                 {{ __('Profile') }}
                             </x-dropdown-link>
 
+                            @unless (Auth::user()->isAdmin())
+                                <x-dropdown-link :href="route('customer.exports.index')">
+                                    {{ __('Data Portability') }}
+                                </x-dropdown-link>
+                            @endunless
+
                             <!-- Authentication -->
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
@@ -139,6 +145,12 @@
                     <x-responsive-nav-link :href="route('profile.edit')">
                         {{ __('Profile') }}
                     </x-responsive-nav-link>
+
+                    @unless (Auth::user()->isAdmin())
+                        <x-responsive-nav-link :href="route('customer.exports.index')">
+                            {{ __('Data Portability') }}
+                        </x-responsive-nav-link>
+                    @endunless
 
                     <!-- Authentication -->
                     <form method="POST" action="{{ route('logout') }}">

@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @php($nonRateLimitErrors = collect($errors->all())->reject(fn ($error) => $error === $errors->first('rate_limit'))->values())
     <section>
         <header class="bg-base-100 p-6">
             <h2 class="text-2xl font-bold text-base-content text-center">
@@ -23,12 +24,14 @@
             @endif
         </div>
 
+        <x-rate-limit-alert class="mb-4" />
+
         <!-- Error Messages -->
-        @if ($errors->any())
+        @if ($nonRateLimitErrors->isNotEmpty())
             <div class="mb-4">
                 <div class="alert alert-error">
                     <div>
-                        @foreach ($errors->all() as $error)
+                        @foreach ($nonRateLimitErrors as $error)
                             <div>{{ $error }}</div>
                         @endforeach
                     </div>

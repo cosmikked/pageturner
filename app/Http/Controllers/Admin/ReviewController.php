@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Review;
+use App\Services\AuditTrailService;
 use Illuminate\Http\Request;
 
 class ReviewController extends Controller
@@ -38,9 +39,27 @@ class ReviewController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Review $review)
+    public function destroy(Review $review, AuditTrailService $auditTrailService)
     {
+        $oldValues = [
+            'rating' => $review->rating,
+            'comment' => $review->comment,
+            'book_id' => $review->book_id,
+            'customer_id' => $review->customer_id,
+        ];
+
         $review->delete();
+
+        $auditTrailService->record(
+            'review_moderated',
+            $review,
+            $oldValues,
+            [],
+            ['action' => 'deleted'],
+            ['reviews'],
+            request()->user(),
+        );
+
         return redirect()->back()->with('success', 'Review successfully.');
     }
 }

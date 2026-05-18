@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\ExportLog;
 use App\Models\ImportLog;
+use App\Services\AuditTrailService;
 use App\Services\BookExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -168,13 +169,30 @@ class BookController extends Controller
             ->with('success', "Book '{$book->title}' updated.");
     }
 
-    public function destroy(string $id)
+    public function destroy(string $id, AuditTrailService $auditTrailService)
     {
         $book = Book::findOrFail($id);
 
         Gate::authorize('delete', $book);
 
+        $oldValues = [
+            'title' => $book->title,
+            'isbn' => $book->isbn,
+            'price' => $book->price,
+            'stock_quantity' => $book->stock_quantity,
+        ];
+
         $book->delete();
+
+        $auditTrailService->record(
+            'admin_resource_deleted',
+            $book,
+            $oldValues,
+            [],
+            ['resource' => 'book'],
+            ['critical', 'catalog'],
+            request()->user(),
+        );
 
         return redirect()
             ->route('admin.books.index')

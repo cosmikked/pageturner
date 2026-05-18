@@ -8,6 +8,7 @@ use Throwable;
 class BackupExecutionService
 {
     public function __construct(
+        private readonly AuditTrailService $auditTrailService,
         private readonly BackupCommandRunner $backupCommandRunner,
         private readonly BackupOrchestrator $backupOrchestrator,
         private readonly ScheduledTaskLogger $scheduledTaskLogger,
@@ -21,6 +22,7 @@ class BackupExecutionService
         string $backupType,
         array $runContext = [],
         ?int $initiatedBy = null,
+        bool $disableBackupNotifications = false,
     ): array {
         $task = $this->scheduledTaskLogger->startTask(
             taskKey: $taskKey,
@@ -36,9 +38,13 @@ class BackupExecutionService
         );
 
         $this->notificationService->notifyBackupQueued($backupRun);
+        $this->auditTrailService->recordSystemEvent('admin_backup_run', $backupRun, [
+            'backup_type' => $backupType,
+            'status' => 'queued',
+        ], ['system', 'critical'], $backupRun->id);
 
         try {
-            $result = $this->backupCommandRunner->runBackup();
+            $result = $this->backupCommandRunner->runBackup($disableBackupNotifications);
 
             if (($result['exit_code'] ?? 1) !== 0) {
                 throw new RuntimeException($result['output'] ?: 'The backup:run command failed.');
@@ -74,6 +80,10 @@ class BackupExecutionService
             );
 
             $this->notificationService->notifyBackupCompleted($backupRun);
+            $this->auditTrailService->recordSystemEvent('backup_completed', $backupRun, [
+                'backup_type' => $backupType,
+                'archive_path' => $artifact['archive_path'] ?? null,
+            ], ['system'], $backupRun->id);
 
             return [
                 'exit_code' => 0,
@@ -104,6 +114,10 @@ class BackupExecutionService
             );
 
             $this->notificationService->notifyBackupFailed($backupRun, $throwable->getMessage());
+            $this->auditTrailService->recordSystemEvent('backup_failed', $backupRun, [
+                'backup_type' => $backupType,
+                'error' => $throwable->getMessage(),
+            ], ['system'], $backupRun->id);
 
             report($throwable);
 

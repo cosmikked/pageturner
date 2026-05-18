@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BookViewHistory;
 use App\Models\Book;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -84,6 +85,18 @@ class BrowseCatalogController extends Controller
 
     public function show(Book $book) {
         $book->load('category', 'reviews');
+
+        if (auth()->check() && ! auth()->user()->isAdmin()) {
+            BookViewHistory::create([
+                'user_id' => auth()->id(),
+                'book_id' => $book->id,
+                'viewed_at' => now(),
+                'metadata' => [
+                    'source' => 'book_details',
+                ],
+            ]);
+        }
+
         return view('catalog.books.show', compact('book'));
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 
 it('logs successful scheduled backup wrapper runs', function () {
     $runner = Mockery::mock(BackupCommandRunner::class);
-    $runner->shouldReceive('runBackup')->once()->andReturn([
+    $runner->shouldReceive('runBackup')->once()->with(false)->andReturn([
         'exit_code' => 0,
         'output' => 'Backup completed.',
     ]);

@@ -56,6 +56,8 @@
                     </div>
                 @endif
 
+                <x-rate-limit-alert class="mb-6" />
+
                 {{-- Resend Form --}}
                 <form method="POST" action="{{ route('verification.send') }}" class="mb-6">
                     @csrf
